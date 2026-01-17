@@ -1,0 +1,518 @@
+{% extends "base.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">首页</a></li>
+    <li class="breadcrumb-item"><a href="/courses">课程管理</a></li>
+    <li class="breadcrumb-item active">{{ course.course_name }} - 详情</li>
+  </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">课程基本信息</h5>
+                <a href="{{ url_for('edit_course', course_id=course.id) }}" class="btn btn-light btn-sm">
+                    <i class="fas fa-edit me-1"></i> 编辑
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>课程名称：</strong> {{ course.course_name }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>学分：</strong> {{ course.credits or '0.0' }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>状态：</strong>
+                        {% if course.status == 0 %}
+                        <span class="badge bg-secondary">未开始</span>
+                        {% elif course.status == 1 %}
+                        <span class="badge bg-success">进行中</span>
+                        {% elif course.status == 2 %}
+                        <span class="badge bg-info">已结束</span>
+                        {% elif course.status == 3 %}
+                        <span class="badge bg-danger">下架</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong>课程介绍：</strong>
+                        {% if course.description %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-fullscreen">
+                            <i class="fas fa-expand me-1"></i>全屏查看
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div class="border rounded bg-light scrollable-content-container" data-content-type="description">
+                        {% if course.description %}
+                            <div class="course-description p-3">
+                                {{ course.description|safe }}
+                            </div>
+                        {% else %}
+                            <div class="p-3 text-muted text-center">
+                                <i class="fas fa-info-circle me-2"></i>暂无介绍
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <strong>课程大纲：</strong>
+                    <div class="border rounded bg-light scrollable-content-container">
+                        {% if course.syllabus %}
+                            <div class="p-3">
+                                <pre class="mb-0 syllabus-content">{{ course.syllabus }}</pre>
+                            </div>
+                        {% else %}
+                            <div class="p-3 text-muted text-center">
+                                <i class="fas fa-clipboard-list me-2"></i>暂无大纲
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 授课班级 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">授课班级</h5>
+            </div>
+            <div class="card-body">
+                {% if classes %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>班级名称</th>
+                                <th>专业</th>
+                                <th>年级</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for class in classes %}
+                            <tr>
+                                <td>{{ class.class_name }}</td>
+                                <td>{{ class.major or '-' }}</td>
+                                <td>{{ class.grade or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">暂无班级关联此课程</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- 快速操作 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">快速操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <!--
+                       设计思路：
+                       1. 统一背景色：使用 rgba(172, 224, 249, 0.15) 呼应你的背景色 #ace0f9
+                       2. 统一文字色：使用 #4f46e5 (深靛蓝) 保证清晰度
+                       3. 去掉边框：让视觉更柔和
+                       4. 悬停效果：加深背景，增加互动感
+                       5. 调整圆角：从 rounded-pill (全圆角) 改为 rounded-3 (适中圆角)
+                       6. 文字居中：通过 text-center 实现，同时移除 ps-4 左侧内边距
+                    -->
+
+                    <!-- 1. 作业记录 -->
+                    <a href="{{ url_for('list_assignments') }}?course_id={{ course.id }}"
+                       class="btn shadow-sm rounded-3 text-center py-2 fw-bold"
+                       style="background-color: rgba(79, 70, 229, 0.08); color: #2e68da; border: none; transition: all 0.2s;"
+                       onmouseover="this.style.backgroundColor='rgba(79, 70, 229, 0.15)'; this.style.transform='translateX(5px)';"
+                       onmouseout="this.style.backgroundColor='rgba(79, 70, 229, 0.08)'; this.style.transform='translateX(0)';">
+                        <i class="fas fa-clipboard-list me-2"></i> 作业记录
+                    </a>
+
+                    <!-- 2. 考试记录 -->
+                    <a href="{{ url_for('list_exams') }}?course_id={{ course.id }}"
+                       class="btn shadow-sm rounded-3 text-center py-2 fw-bold"
+                       style="background-color: rgba(79, 70, 229, 0.08); color: #2e68da; border: none; transition: all 0.2s;"
+                       onmouseover="this.style.backgroundColor='rgba(79, 70, 229, 0.15)'; this.style.transform='translateX(5px)';"
+                       onmouseout="this.style.backgroundColor='rgba(79, 70, 229, 0.08)'; this.style.transform='translateX(0)';">
+                        <i class="fas fa-file-alt me-2"></i> 考试记录
+                    </a>
+
+                    <!-- 3. 实验记录 -->
+                    <a href="{{ url_for('list_labs') }}?course_id={{ course.id }}" class="btn shadow-sm rounded-3 text-center py-2 fw-bold"
+                       style="background-color: rgba(79, 70, 229, 0.08); color: #2e68da; border: none; transition: all 0.2s;"
+                       onmouseover="this.style.backgroundColor='rgba(79, 70, 229, 0.15)'; this.style.transform='translateX(5px)';"
+                       onmouseout="this.style.backgroundColor='rgba(79, 70, 229, 0.08)'; this.style.transform='translateX(0)';">
+                        <i class="fas fa-flask me-2"></i> 实验记录
+                    </a>
+
+                    <!-- 4. 更改状态 -->
+                    <button type="button" class="btn shadow-sm rounded-3 text-center py-2 fw-bold"
+                            data-bs-toggle="modal" data-bs-target="#statusModal"
+                            style="background-color: rgba(79, 70, 229, 0.08); color: #2e68da; border: none; transition: all 0.2s;"
+                            onmouseover="this.style.backgroundColor='rgba(79, 70, 229, 0.15)'; this.style.transform='translateX(5px)';"
+                            onmouseout="this.style.backgroundColor='rgba(79, 70, 229, 0.08)'; this.style.transform='translateX(0)';">
+                        <i class="fas fa-exchange-alt me-2"></i> 更改状态
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- 课程统计 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">课程统计</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        题型数量
+                        <span class="badge bg-primary rounded-pill">{{ type_count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        题目总数
+                        <span class="badge bg-success rounded-pill">{{ question_count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        关联考试
+                        <span class="badge bg-info rounded-pill">{{ exam_count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        授课班级
+                        <span class="badge bg-warning rounded-pill">{{ classes|length }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 教师信息 -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">授课教师</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-user-circle fa-3x text-secondary"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="mb-1">{{ teacher.username }}</h6>
+                        <p class="text-muted small mb-0">ID: {{ teacher.id }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 全屏查看模态框 -->
+<div class="modal fade" id="fullscreenModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="fas fa-book-open me-2"></i>课程介绍 - 全屏查看
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="fullscreen-content p-4">
+                    <!-- 内容将通过JS动态加载 -->
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>关闭
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 状态更改模态框 -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">更改课程状态</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('update_course_status', course_id=course.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">选择新状态</label>
+                        <select class="form-select" name="status" required>
+                            <option value="0" {% if course.status == 0 %}selected{% endif %}>未开始</option>
+                            <option value="1" {% if course.status == 1 %}selected{% endif %}>进行中</option>
+                            <option value="2" {% if course.status == 2 %}selected{% endif %}>已结束</option>
+                            <option value="3" {% if course.status == 3 %}selected{% endif %}>下架</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">确认更改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* 滚动容器样式 */
+.scrollable-content-container {
+    max-height: 300px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* 滚动条美化 */
+.scrollable-content-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.scrollable-content-container::-webkit-scrollbar-track {
+    background: #f8f9fa;
+    border-radius: 3px;
+}
+
+.scrollable-content-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+    transition: background 0.2s;
+}
+
+.scrollable-content-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 富文本内容样式优化 */
+.course-description {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+/* 确保所有内容在容器内 */
+.course-description * {
+    max-width: 100% !important;
+}
+
+/* 图片响应式 */
+.course-description img {
+    max-width: 100% !important;
+    height: auto !important;
+    display: block;
+    margin: 15px auto;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* 表格响应式 */
+.course-description table {
+    width: 100%;
+    max-width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    display: block;
+    overflow-x: auto;
+}
+
+.course-description table th,
+.course-description table td {
+    border: 1px solid #dee2e6;
+    padding: 8px 12px;
+    text-align: left;
+    min-width: 100px;
+}
+
+.course-description table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+}
+
+/* 代码块 */
+.course-description pre,
+.syllabus-content {
+    background-color: #f8f9fa;
+    padding: 12px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin: 10px 0;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    border: 1px solid #e9ecef;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.syllabus-content {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+}
+
+/* 引文 */
+.course-description blockquote {
+    border-left: 4px solid #4f46e5;
+    padding: 10px 20px;
+    margin: 15px 0;
+    background-color: #f8f9fa;
+    border-radius: 0 4px 4px 0;
+}
+
+/* 标题样式 */
+.course-description h1,
+.course-description h2,
+.course-description h3,
+.course-description h4,
+.course-description h5,
+.course-description h6 {
+    margin-top: 20px;
+    margin-bottom: 10px;
+    color: #343a40;
+}
+
+.course-description h1 { font-size: 1.8rem; }
+.course-description h2 { font-size: 1.6rem; }
+.course-description h3 { font-size: 1.4rem; }
+.course-description h4 { font-size: 1.2rem; }
+
+/* 列表 */
+.course-description ul,
+.course-description ol {
+    padding-left: 24px;
+    margin: 10px 0;
+}
+
+.course-description li {
+    margin-bottom: 6px;
+}
+
+/* 链接 */
+.course-description a {
+    color: #4f46e5;
+    text-decoration: none;
+}
+
+.course-description a:hover {
+    text-decoration: underline;
+}
+
+/* 视频容器响应式 */
+.course-description iframe,
+.course-description video {
+    max-width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16/9;
+    display: block;
+    margin: 15px auto;
+}
+
+/* 代码行内样式 */
+.course-description code {
+    background-color: #f8f9fa;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9em;
+    color: #e83e8c;
+}
+
+/* 分隔线 */
+.course-description hr {
+    border: none;
+    border-top: 1px solid #e9ecef;
+    margin: 20px 0;
+}
+
+/* 全屏模态框内容样式 */
+.fullscreen-content {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.fullscreen-content .course-description {
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.fullscreen-content .course-description img {
+    max-width: 90%;
+    height: auto;
+}
+
+.fullscreen-content .course-description table {
+    font-size: 15px;
+}
+
+/* 全屏按钮样式 */
+.btn-fullscreen {
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 4px;
+}
+
+.btn-fullscreen:hover {
+    background-color: #f8f9fa;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 全屏查看功能
+    const fullscreenModal = new bootstrap.Modal(document.getElementById('fullscreenModal'));
+    const fullscreenContent = document.querySelector('.fullscreen-content');
+
+    // 全屏查看按钮点击事件
+    const fullscreenBtn = document.querySelector('.btn-fullscreen');
+    if (fullscreenBtn) {
+        fullscreenBtn.addEventListener('click', function() {
+            const description = document.querySelector('.course-description');
+            if (description) {
+                fullscreenContent.innerHTML = description.outerHTML;
+                fullscreenModal.show();
+
+                // 全屏模式下调整图片和表格的显示
+                setTimeout(() => {
+                    const imgs = fullscreenContent.querySelectorAll('img');
+                    imgs.forEach(img => {
+                        img.style.maxWidth = '90%';
+                        img.style.height = 'auto';
+                    });
+
+                    const tables = fullscreenContent.querySelectorAll('table');
+                    tables.forEach(table => {
+                        table.style.fontSize = '15px';
+                    });
+                }, 100);
+            }
+        });
+    }
+
+    // 自动调整滚动容器的高度（如果有大量内容）
+    const scrollContainers = document.querySelectorAll('.scrollable-content-container');
+    scrollContainers.forEach(container => {
+        const content = container.querySelector('.course-description, .syllabus-content, .p-3');
+        if (content && content.scrollHeight > 300) {
+            // 如果内容高度超过300px，保持滚动容器样式
+            container.style.maxHeight = '300px';
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}AI 会话详情 - {{ ai_session.session_title }}{% endblock %}
+
+{% block content %}
+<!--
+    修改点 1: style="height: calc(100vh - 70px);"
+    这会限制整个容器的高度为屏幕高度减去顶部导航栏的大致高度(约70px)，
+    从而强制内部出现滚动条，而不是让整个页面滚动。
+-->
+<div class="container-fluid d-flex flex-column" style="height: calc(100vh - 70px);">
+
+    <!-- 顶部标题栏 (固定高度) -->
+    <div class="d-flex justify-content-between align-items-center py-3 flex-shrink-0">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{{ url_for('student_ai_history') }}">AI 记录</a></li>
+                    <li class="breadcrumb-item active">{{ ai_session.session_title }}</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold mb-0">
+                {{ ai_session.session_title }}
+                {% if assignment %}
+                <a href="{{ url_for('student_assignment_detail', assignment_id=assignment.id) }}" class="btn btn-sm btn-outline-secondary ms-2" target="_blank">
+                    <i class="fas fa-link me-1"></i>查看作业
+                </a>
+                {% endif %}
+            </h4>
+        </div>
+    </div>
+
+    <!-- 聊天区域 (自适应填充剩余高度) -->
+    <div class="card border-0 shadow-sm flex-grow-1 d-flex flex-column overflow-hidden mb-3">
+        <!--
+            修改点 2:
+            flex: 1; overflow-y: auto;
+            确保这个区域占满剩余空间，且只有这个区域内部滚动
+        -->
+        <div id="chat-messages" class="card-body bg-light p-4" style="flex: 1; overflow-y: auto; scroll-behavior: smooth;">
+            <!-- 消息加载中占位符 -->
+            <div id="loading-spinner" class="text-center text-muted mt-5">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p class="mt-2">正在加载历史记录...</p>
+            </div>
+        </div>
+
+        <!-- 底部输入框 (固定高度) -->
+        <div class="card-footer bg-white p-3 flex-shrink-0">
+            <div class="input-group">
+                <input type="text" id="chat-input" class="form-control" placeholder="在此处继续提问..." autocomplete="off">
+                <button class="btn btn-primary" onclick="sendMessage()" id="send-btn"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 引入 marked.js -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<!-- CSS 补充 -->
+<style>
+    .message-user { align-self: flex-end; background: #0d6efd; color: white; border-radius: 12px 12px 0 12px; }
+    .message-ai { align-self: flex-start; background: white; color: #333; border-radius: 12px 12px 12px 0; border: 1px solid #dee2e6; }
+    /* 思考框样式 */
+    .thinking-box { font-size: 13px; color: #666; background: #f8f9fa; padding: 10px; border-left: 3px solid #ccc; margin-bottom: 8px; border-radius: 4px; }
+    .thinking-content { white-space: pre-wrap; font-family: monospace; font-size: 0.85rem; }
+
+    /* 自定义滚动条样式 (可选) */
+    #chat-messages::-webkit-scrollbar { width: 8px; }
+    #chat-messages::-webkit-scrollbar-track { background: #f1f1f1; }
+    #chat-messages::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+    #chat-messages::-webkit-scrollbar-thumb:hover { background: #bbb; }
+</style>
+
+<script>
+let sessionId = {{ ai_session.id }};
+const assignmentId = {{ ai_session.ref_id }};
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', () => {
+    initSession();
+
+    // 绑定回车发送
+    document.getElementById('chat-input').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') sendMessage();
+    });
+});
+
+async function initSession() {
+    try {
+        const res = await fetch('/api/ai/session/init', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ assignmentId: assignmentId })
+        });
+        const data = await res.json();
+
+        const container = document.getElementById('chat-messages');
+        // 清除 Loading 动画
+        container.innerHTML = '';
+
+        if(data.success && data.history && data.history.length > 0) {
+            data.history.forEach(msg => {
+                // 注意：这里一定要传 msg.reasoning，否则历史记录里的思考过程看不见
+                appendMsg(msg.sender_role, msg.content, msg.reasoning);
+            });
+            scrollToBottom();
+        } else {
+            container.innerHTML = '<div class="text-center text-muted mt-5"><i class="fas fa-robot mb-2"></i><br>暂无消息，开始提问吧！</div>';
+        }
+    } catch(e) {
+        console.error(e);
+        document.getElementById('chat-messages').innerText = "加载失败，请刷新重试";
+    }
+}
+
+// 渲染消息函数
+function appendMsg(role, text, reasoning = null) {
+    const container = document.getElementById('chat-messages');
+
+    // 如果容器里有"暂无消息"的提示，先清空
+    if(container.innerText.includes('暂无消息')) container.innerHTML = '';
+
+    const div = document.createElement('div');
+    div.className = `d-flex flex-column align-items-${role === 'user' ? 'end' : 'start'} mb-3`;
+
+    let html = "";
+
+    // 1. 渲染思考过程 (仅 AI)
+    if (role === 'ai' && reasoning) {
+        html += `
+        <div class="thinking-box shadow-sm mb-1" style="max-width:85%;">
+            <div class="small text-muted mb-1 fw-bold"><i class="fas fa-brain me-1"></i>深度思考过程</div>
+            <div class="thinking-content text-muted border-top pt-2 mt-1">${reasoning}</div>
+        </div>`;
+    }
+
+    // 2. 渲染正式内容
+    const contentBody = role === 'ai' ? marked.parse(text) : text;
+    // 注意：用户消息不需要 markdown 解析，防止 XSS
+    html += `<div class="p-3 shadow-sm ${role === 'user' ? 'message-user' : 'message-ai'}" style="max-width:85%; word-wrap: break-word;">${contentBody}</div>`;
+
+    div.innerHTML = html;
+    container.appendChild(div);
+    scrollToBottom();
+}
+
+async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const btn = document.getElementById('send-btn');
+    const text = input.value.trim();
+    if(!text) return;
+
+    // UI 处理
+    appendMsg('user', text);
+    input.value = '';
+    input.disabled = true;
+    btn.disabled = true;
+
+    const container = document.getElementById('chat-messages');
+
+    // 创建 AI 动态回复容器 (思考框 + 回复框)
+    const wrapper = document.createElement('div');
+    wrapper.className = "d-flex flex-column align-items-start mb-3";
+
+    // 思考区域
+    const thinkBox = document.createElement('div');
+    thinkBox.className = "thinking-box shadow-sm";
+    thinkBox.style.display = "none"; // 默认隐藏，有思考流时才显示
+    thinkBox.style.maxWidth = "85%";
+    thinkBox.innerHTML = `<div class="small fw-bold mb-1"><i class="fas fa-spinner fa-spin me-1"></i>AI 思考中...</div><div class="thinking-content border-top pt-2 mt-1"></div>`;
+
+    // 正文区域
+    const replyBox = document.createElement('div');
+    replyBox.className = "p-3 shadow-sm message-ai mt-1";
+    replyBox.style.maxWidth = "85%";
+    replyBox.innerHTML = '<span class="typing-dots">...</span>'; // 简单的加载占位
+
+    wrapper.appendChild(thinkBox);
+    wrapper.appendChild(replyBox);
+    container.appendChild(wrapper);
+    scrollToBottom();
+
+    try {
+        const res = await fetch('/api/ai/chat_stream', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ session_id: sessionId, content: text })
+        });
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+
+        let fullContent = "";
+        let fullThink = "";
+        let firstContent = true;
+
+        while(true) {
+            const {done, value} = await reader.read();
+            if(done) break;
+            const chunk = decoder.decode(value);
+            const lines = chunk.split('\n\n');
+
+            for(const line of lines) {
+                if(line.startsWith('data: ')) {
+                    try {
+                        const json = JSON.parse(line.substring(6));
+
+                        if(json.type === 'thinking') {
+                            // 收到思考流，显示思考框
+                            thinkBox.style.display = 'block';
+                            fullThink += json.text;
+                            thinkBox.querySelector('.thinking-content').innerText = fullThink;
+                        }
+                        else if(json.type === 'content') {
+                            // 收到正文流
+                            if(firstContent) {
+                                replyBox.innerHTML = ""; // 清空占位符
+                                // 将思考状态改为完成
+                                thinkBox.querySelector('.small').innerHTML = `<i class="fas fa-check me-1 text-success"></i>思考已完成`;
+                                firstContent = false;
+                            }
+                            fullContent += json.text;
+                            replyBox.innerHTML = marked.parse(fullContent);
+                        }
+                        scrollToBottom();
+                    } catch(e) { console.error("Parse Error", e); }
+                }
+            }
+        }
+    } catch(e) {
+        replyBox.innerHTML = `<span class="text-danger"><i class="fas fa-exclamation-triangle"></i> 网络错误，请重试</span>`;
+    } finally {
+        input.disabled = false;
+        btn.disabled = false;
+        input.focus();
+    }
+}
+
+function scrollToBottom() {
+    const el = document.getElementById('chat-messages');
+    el.scrollTop = el.scrollHeight;
+}
+</script>
+{% endblock %}

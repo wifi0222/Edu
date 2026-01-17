@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}实验详情 - {{ lab.title }} - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard_student') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_list_labs') }}">我的实验</a></li>
+            <li class="breadcrumb-item active">{{ lab.title }}</li>
+        </ol>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show shadow-sm mb-4" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <!-- 左侧主要内容 -->
+        <div class="col-lg-8">
+            <!-- 实验头部信息 -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h2 class="mb-2">{{ lab.title }}</h2>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge bg-primary">{{ lab.lab_type }}</span>
+                                <span class="badge bg-info">{{ lab.language }}</span>
+                                <span class="badge bg-{{ 'primary' if lab.status == 1 else 'danger' }}">
+                                    {{ '进行中' if lab.status == 1 else '已截止' }}
+                                </span>
+                            </div>
+                        </div>
+                        {% if lab.submission %}
+                        <div class="text-end">
+                            <span class="badge bg-success fs-6 px-3 py-2">
+                                已提交
+                            </span>
+                            <!-- 新增：显示批改状态 -->
+                            {% if lab.submission.score == -1 %}
+                            <span class="badge bg-warning fs-6 px-3 py-2 mt-2">
+                                尚未批改
+                            </span>
+                            {% else %}
+                            <span class="badge bg-info fs-6 px-3 py-2 mt-2">
+                                已批改（{{ lab.submission.score }}分）
+                            </span>
+                            {% endif %}
+                            <div class="mt-2">
+                                <a href="{{ url_for('student_lab_submission_detail', lab_id=lab.id, submission_id=lab.submission.id) }}"
+                                   class="btn btn-sm btn-outline-success">
+                                    查看评测结果
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-book text-primary me-2"></i>
+                                <span class="fw-bold">课程:</span>
+                                <span class="ms-2">{{ lab.course.course_name }}</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-user text-success me-2"></i>
+                                <span class="fw-bold">指导教师:</span>
+                                <span class="ms-2">{{ lab.teacher.username }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-calendar-alt text-warning me-2"></i>
+                                <span class="fw-bold">截止时间:</span>
+                                <span class="ms-2 text-danger fw-bold">{{ lab.deadline.strftime('%Y年%m月%d日 %H:%M') }}</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-clock text-info me-2"></i>
+                                <span class="fw-bold">剩余时间:</span>
+                                <span class="ms-2">
+                                    {% if remaining_days > 0 %}
+                                        {{ remaining_days }}天
+                                    {% else %}
+                                        不足1天
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 统计信息 -->
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="fs-4 fw-bold text-primary">{{ lab.submitted_count }}</div>
+                                <div class="small text-muted">已提交人数</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="fs-4 fw-bold text-success">{{ lab.total_students }}</div>
+                                <div class="small text-muted">总人数</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3 bg-light rounded">
+                                <div class="fs-4 fw-bold text-warning">
+                                    {% if lab.total_students > 0 %}
+                                        {{ "%.1f"|format(lab.submitted_count / lab.total_students * 100) }}%
+                                    {% else %}
+                                        0%
+                                    {% endif %}
+                                </div>
+                                <div class="small text-muted">提交率</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 实验要求 -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h4 class="mb-0"><i class="fas fa-list-check text-primary me-2"></i>实验要求</h4>
+                </div>
+                <div class="card-body">
+                    <div class="lab-content">
+                        {{ lab.requirements|safe }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作步骤 -->
+            {% if lab.steps %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h4 class="mb-0"><i class="fas fa-steps text-success me-2"></i>操作步骤</h4>
+                </div>
+                <div class="card-body">
+                    <div class="lab-content">
+                        {{ lab.steps|safe }}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 实验附件 -->
+            {% if lab.attachment_url %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h4 class="mb-0"><i class="fas fa-paperclip text-warning me-2"></i>实验附件</h4>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center p-3 bg-light rounded">
+                        <i class="fas fa-file-pdf fa-2x text-danger me-3"></i>
+                        <div>
+                            <div class="fw-bold">实验指导书</div>
+                            <div class="small text-muted">实验详细说明文档</div>
+                        </div>
+                        <div class="ms-auto">
+                            <a href="{{ lab.attachment_url }}" class="btn btn-primary btn-sm" download>
+                                <i class="fas fa-download me-1"></i>下载
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 右侧操作栏 -->
+        <div class="col-lg-4">
+            <!-- 实验模板 -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0"><i class="fas fa-code text-info me-2"></i>实验模板</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <span class="badge bg-dark">{{ lab.language }}</span>
+                        <span class="badge bg-secondary ms-1">{{ lab.time_limit }}ms 时间限制</span>
+                        <span class="badge bg-secondary ms-1">{{ lab.memory_limit }}MB 内存限制</span>
+                    </div>
+
+                    {% if lab.template_code %}
+                    <pre class="bg-dark text-light p-3 rounded small" style="max-height: 300px; overflow: auto;">{{ lab.template_code }}</pre>
+                    <button class="btn btn-sm btn-outline-primary mt-2 copy-template" data-code="{{ lab.template_code }}">
+                        <i class="fas fa-copy me-1"></i>复制模板
+                    </button>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        本实验没有提供模板代码，请按照实验要求自行编写代码。
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0"><i class="fas fa-rocket text-primary me-2"></i>实验操作</h5>
+                </div>
+                <div class="card-body">
+                    {% if lab.status == 1 %}
+                        {% if not submission %}
+                        <a href="{{ url_for('student_submit_lab', lab_id=lab.id) }}"
+                           class="btn btn-primary btn-lg w-100 mb-3">
+                            <i class="fas fa-play me-2"></i>开始实验
+                        </a>
+                        {% else %}
+                            {# 核心修改：仅score=-1（未批改）时显示重新提交按钮 #}
+                            {% if submission.score == -1 %}
+                            <a href="{{ url_for('student_submit_lab', lab_id=lab.id) }}"
+                               class="btn btn-warning btn-lg w-100 mb-3">
+                                <i class="fas fa-edit me-2"></i>重新提交
+                            </a>
+                            {% endif %}
+                            <a href="{{ url_for('student_lab_submission_detail', lab_id=lab.id, submission_id=submission.id) }}"
+                               class="btn btn-success w-100 mb-3">
+                                <i class="fas fa-chart-line me-2"></i>查看评测结果
+                            </a>
+                        {% endif %}
+                    {% else %}
+                    <button class="btn btn-secondary btn-lg w-100" disabled>
+                        <i class="fas fa-ban me-2"></i>实验已截止
+                    </button>
+                    {% endif %}
+
+                    <div class="alert alert-info mt-3 small">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        <strong>温馨提示：</strong>
+                        <ul class="mb-0 mt-2 ps-3">
+                            <li>请仔细阅读实验要求</li>
+                            <li>提交前请测试代码</li>
+                            <li>截止时间前且未批改时可多次提交</li> {# 修改提示文案 #}
+                            <li>系统会自动评测代码</li>
+                            <li>教师批改后不可重新提交</li> {# 新增提示 #}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    // 复制模板代码
+    $('.copy-template').click(function() {
+        const code = $(this).data('code');
+        navigator.clipboard.writeText(code).then(() => {
+            const originalText = $(this).html();
+            $(this).html('<i class="fas fa-check me-1"></i>已复制');
+            setTimeout(() => {
+                $(this).html(originalText);
+            }, 2000);
+        });
+    });
+});
+</script>
+
+<style>
+.lab-content {
+    line-height: 1.8;
+}
+.lab-content h1, .lab-content h2, .lab-content h3 {
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+}
+.lab-content ul, .lab-content ol {
+    padding-left: 1.5rem;
+}
+.lab-content pre {
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid #dee2e6;
+}
+</style>
+{% endblock %}

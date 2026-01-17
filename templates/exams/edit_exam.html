@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '编辑考试' if exam else '创建新考试' }} - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 顶部标题与总分统计 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{{ url_for('list_exams') }}">考试管理</a></li>
+                    <li class="breadcrumb-item active">配置试卷</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold text-dark">{{ '编辑' if exam else '发布' }}考试任务</h2>
+        </div>
+        <div class="d-flex gap-3">
+            <div class="glass-card px-4 py-2 bg-white shadow-sm border-0 d-flex align-items-center" style="border-radius: 12px;">
+                <div class="text-secondary small me-3">已选题目: <span id="q_count" class="fw-bold text-primary">0</span></div>
+                <div class="text-secondary small">试卷总分: <span id="total_score" class="fw-bold text-success" style="font-size: 1.2rem;">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>{{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" id="examForm">
+        <div class="row">
+            <!-- 左侧：基础配置 -->
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-4 mb-4 bg-white" style="border-radius: 16px;">
+                    <h5 class="fw-bold mb-4 text-primary"><i class="fas fa-sliders-h me-2"></i>基础设置</h5>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">考试名称</label>
+                        <input type="text" name="title" class="form-control bg-light border-0 py-2" placeholder="例如：期中模拟考试" value="{{ exam.title if exam }}" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-secondary">关联课程</label>
+                        <select name="course_id" id="course_select" class="form-select bg-light border-0 py-2" required>
+                            <option value="">-- 请选择 --</option>
+                            {% for c in courses %}
+                            <option value="{{ c.id }}" {{ 'selected' if exam and exam.course_id == c.id }}>{{ c.course_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">开始时间</label>
+                        <input type="datetime-local" name="start_time" id="start_time" class="form-control bg-light border-0" value="{{ exam.start_time.strftime('%Y-%m-%dT%H:%M') if exam }}" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label small fw-bold text-secondary">时长 (分)</label>
+                            <input type="number" name="duration" id="duration" class="form-control bg-light border-0" value="{{ exam.duration if exam else 120 }}">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label small fw-bold text-danger">结束时间</label>
+                            <input type="datetime-local" name="end_time" id="end_time" class="form-control border-0 bg-danger-subtle" value="{{ exam.end_time.strftime('%Y-%m-%dT%H:%M') if exam }}" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm p-4 bg-white" style="border-radius: 16px;">
+                    <h5 class="fw-bold mb-3 text-success"><i class="fas fa-users me-2"></i>授课班级</h5>
+                    <div id="class_container" class="p-2" style="max-height: 250px; overflow-y: auto;">
+                        {% if exam %}
+                            {% for cl in classes %}
+                                <div class="form-check mb-2 p-2 rounded hover-light">
+                                    <input class="form-check-input ms-0 me-2" type="checkbox" name="class_ids" value="{{ cl.id }}" id="cl_{{ cl.id }}" {{ 'checked' if cl.id in selected_classes }}>
+                                    <label class="form-check-label d-block fw-bold cursor-pointer" for="cl_{{ cl.id }}">{{ cl.class_name }}</label>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center text-muted py-4"><i class="fas fa-info-circle me-1"></i>请先选择课程</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：题目选择 -->
+            <div class="col-md-8">
+                <div class="card border-0 shadow-sm h-100 p-4 bg-white" style="border-radius: 16px; min-height: 700px;">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0"><i class="fas fa-list-ul me-2 text-warning"></i>试卷选题与分值分配</h5>
+                        <div class="input-group input-group-sm w-50">
+                            <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" class="form-control border-start-0 ps-0" placeholder="搜索题目内容...">
+                        </div>
+                    </div>
+
+                    <div id="loading_hint" class="alert alert-info border-0 shadow-sm small d-none">
+                        <div class="spinner-border spinner-border-sm me-2"></div> 正在同步题库...
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="bg-light text-secondary">
+                                <tr>
+                                    <th width="40"></th>
+                                    <th width="50">选</th>
+                                    <th>题目内容 (点击展开详情)</th>
+                                    <th width="100">难度</th>
+                                    <th width="120">分值</th>
+                                </tr>
+                            </thead>
+                            <tbody id="question_container">
+                                {% if initial_questions %}
+                                    {% for q in initial_questions %}
+                                    <tr class="question-row">
+                                        <td><i class="fas fa-chevron-right text-muted expand-icon" style="cursor:pointer" onclick="toggleDetail({{ q.id }})"></i></td>
+                                        <td>
+                                            <input type="checkbox" name="q_ids" value="{{ q.id }}" class="form-check-input q-check"
+                                            {{ 'checked' if q.id in selected_questions }} data-qid="{{ q.id }}">
+                                        </td>
+                                        <td class="cursor-pointer" onclick="toggleDetail({{ q.id }})">
+                                            <div class="fw-bold text-dark text-truncate" style="max-width: 400px;">{{ q.content }}</div>
+                                            <span class="badge bg-light text-primary border-0 small mt-1">{{ q.knowledge_point or '通用' }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="text-warning small">{{ '★' * q.difficulty }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" name="score_{{ q.id }}" class="form-control text-center score-input"
+                                                       value="{{ scores_dict[q.id] if scores_dict else 10 }}" min="1" max="100">
+                                                <span class="input-group-text">分</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr id="detail_{{ q.id }}" class="d-none bg-light shadow-inner">
+                                        <td colspan="5" class="p-4">
+                                            <div class="row">
+                                                <div class="col-md-7 border-end">
+                                                    <h6 class="fw-bold text-secondary">题干完整内容:</h6>
+                                                    <p class="text-dark">{{ q.content }}</p>
+                                                    {% if q.options %}
+                                                    <h6 class="fw-bold text-secondary mt-3">备选项:</h6>
+                                                    <ul class="list-unstyled">
+                                                        {% for opt in q.options.split('\n') %}
+                                                        <li class="small mb-1"><span class="badge bg-white text-dark border me-2">{{ opt[0] }}</span> {{ opt[2:] }}</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="col-md-5 ps-4">
+                                                    <h6 class="fw-bold text-success"><i class="fas fa-check-circle me-1"></i>正确答案:</h6>
+                                                    <div class="bg-white p-2 rounded border mb-3">{{ q.answer }}</div>
+                                                    <h6 class="fw-bold text-info"><i class="fas fa-lightbulb me-1"></i>解析:</h6>
+                                                    <p class="small text-muted">{{ q.analysis or '暂无解析' }}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="5" class="text-center py-5 text-muted">请先选择关联课程加载题库</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="text-end mt-5 pt-4 border-top">
+                        <!-- 在 edit_exam.html 找到提交按钮 -->
+                        <button type="submit"
+                                class="btn btn-primary px-5 py-3 fw-bold shadow"
+                                style="border-radius: 12px;"
+                                onclick="return confirm('警告：修改并保存考试将清空所有已生成的学生成绩和答题记录！确定要继续吗？')">
+                            <i class="fas fa-save me-2"></i>完成设置并发布考试
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    body { background-color: #f4f7fe; }
+    .card { transition: transform 0.2s; }
+    .hover-light:hover { background-color: #f8f9fa; cursor: pointer; }
+    .score-input { border: 1px solid #dee2e6; width: 60px !important; }
+    .score-input:focus { border-color: #4f46e5; box-shadow: none; }
+    .cursor-pointer { cursor: pointer; }
+    .expand-icon { transition: transform 0.3s; }
+    .expanded .expand-icon { transform: rotate(90deg); }
+    .shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0,0,0,0.06); }
+    .badge { font-weight: 500; }
+</style>
+
+<script>
+// --- 时间联动逻辑 ---
+const startInput = document.getElementById('start_time');
+const endInput = document.getElementById('end_time');
+const durationInput = document.getElementById('duration');
+
+function formatDT(date) {
+    const offset = date.getTimezoneOffset() * 60000;
+    return (new Date(date - offset)).toISOString().slice(0, 16);
+}
+
+function updateEndTime() {
+    if (startInput.value && durationInput.value) {
+        const start = new Date(startInput.value);
+        const end = new Date(start.getTime() + parseInt(durationInput.value) * 60000);
+        endInput.value = formatDT(end);
+    }
+}
+startInput.addEventListener('change', updateEndTime);
+durationInput.addEventListener('input', updateEndTime);
+
+// --- 题目详情展开逻辑 ---
+function toggleDetail(qid) {
+    const detailRow = document.getElementById(`detail_${qid}`);
+    const mainRow = detailRow.previousElementSibling;
+    detailRow.classList.toggle('d-none');
+    mainRow.classList.toggle('expanded');
+}
+
+// --- 核心联动：选择课程 -> 刷新题目 + 刷新班级 ---
+document.getElementById('course_select').addEventListener('change', function() {
+    const courseId = this.value;
+    const qContainer = document.getElementById('question_container');
+    const cContainer = document.getElementById('class_container');
+    const hint = document.getElementById('loading_hint');
+
+    if (!courseId) {
+        qContainer.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-muted">请选择课程</td></tr>';
+        cContainer.innerHTML = '<div class="text-center text-muted small py-3">请先选择课程</div>';
+        return;
+    }
+
+    hint.classList.remove('d-none');
+
+    // 加载题目
+    fetch(`/api/questions_by_course/${courseId}`)
+        .then(r => r.json())
+        .then(res => {
+            let html = '';
+            res.data.forEach(q => {
+                html += `
+                <tr class="question-row">
+                    <td><i class="fas fa-chevron-right text-muted expand-icon" style="cursor:pointer" onclick="toggleDetail(${q.id})"></i></td>
+                    <td><input type="checkbox" name="q_ids" value="${q.id}" class="form-check-input q-check" data-qid="${q.id}"></td>
+                    <td onclick="toggleDetail(${q.id})" class="cursor-pointer">
+                        <div class="fw-bold text-dark text-truncate" style="max-width: 400px;">${q.content}</div>
+                        <span class="badge bg-light text-primary border-0 small mt-1">${q.kp || '通用'}</span>
+                    </td>
+                    <td><span class="text-warning small">${'★'.repeat(q.diff)}</span></td>
+                    <td>
+                        <div class="input-group input-group-sm">
+                            <input type="number" name="score_${q.id}" class="form-control text-center score-input" value="10" min="1">
+                            <span class="input-group-text">分</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr id="detail_${q.id}" class="d-none bg-light shadow-inner">
+                    <td colspan="5" class="p-3 small text-muted">正在载入详细内容...</td>
+                </tr>`;
+            });
+            qContainer.innerHTML = html || '<tr><td colspan="5" class="text-center py-5 text-danger">该课程题库为空</td></tr>';
+            bindCalc();
+        });
+
+    // 加载班级 (Fetch API 同前)
+    fetch(`/api/classes_by_course/${courseId}`)
+        .then(r => r.json())
+        .then(res => {
+            hint.classList.add('d-none');
+            let html = '';
+            res.data.forEach(c => {
+                html += `<div class="form-check mb-2 p-2 rounded hover-light">
+                    <input class="form-check-input ms-0 me-2" type="checkbox" name="class_ids" value="${c.id}" id="cl_${c.id}">
+                    <label class="form-check-label d-block fw-bold cursor-pointer" for="cl_${c.id}">${c.name}</label>
+                </div>`;
+            });
+            cContainer.innerHTML = html || '<div class="text-center text-danger small py-3">未关联班级</div>';
+        });
+});
+
+// --- 动态计算总分逻辑 ---
+function bindCalc() {
+    const checks = document.querySelectorAll('.q-check');
+    const scoreInputs = document.querySelectorAll('.score-input');
+
+    const calculate = () => {
+        let count = 0;
+        let total = 0;
+        document.querySelectorAll('.q-check:checked').forEach(cb => {
+            count++;
+            const qid = cb.getAttribute('data-qid');
+            const scoreVal = document.querySelector(`input[name="score_${qid}"]`).value;
+            total += parseInt(scoreVal || 0);
+        });
+        document.getElementById('q_count').innerText = count;
+        document.getElementById('total_score').innerText = total;
+    };
+
+    checks.forEach(c => c.addEventListener('change', calculate));
+    scoreInputs.forEach(i => i.addEventListener('input', calculate));
+    calculate();
+}
+
+window.onload = bindCalc;
+</script>
+{% endblock %}

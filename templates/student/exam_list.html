@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}我的考试任务{% endblock %}
+
+{% block content %}
+
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">首页</a></li>
+    <li class="breadcrumb-item active">我的考试</li>
+  </ol>
+</nav>
+<!-- 顶部标题与待参加统计 -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">我的考试</h2>
+    <div class="badge bg-primary px-3 py-2">待参加：{{ pending_exam_count }} 场</div>
+</div>
+
+<!-- 筛选工具栏（和管理员页面样式统一） -->
+<div class="glass-card mb-4 p-3 shadow-sm border-0 bg-white" style="border-radius: 15px;">
+    <form class="row g-3 align-items-center" method="GET" action="{{ url_for('student_exam_list') }}">
+        <div class="col-md-4">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="fas fa-book text-muted"></i></span>
+                <select name="course_id" class="form-select border-start-0 shadow-none">
+                    <option value="">所有关联课程</option>
+                    {% for c in student_courses %}
+                    <option value="{{ c.id }}"
+                        {% if request.args.get('course_id') and request.args.get('course_id')|int == c.id %}selected{% endif %}>
+                        {{ c.course_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="fas fa-signal text-muted"></i></span>
+                <select name="status" class="form-select border-start-0 shadow-none">
+                    <option value="">所有状态</option>
+                    <option value="0" {{ 'selected' if request.args.get('status') == '0' }}>未开始 (Pending)</option>
+                    <option value="1" {{ 'selected' if request.args.get('status') == '1' }}>进行中 (Active)</option>
+                    <option value="2" {{ 'selected' if request.args.get('status') == '2' }}>已结束 (Finished)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100 shadow-sm">
+                <i class="fas fa-filter me-1"></i> 立即筛选
+            </button>
+        </div>
+        <div class="col-md-1">
+            <a href="{{ url_for('student_exam_list') }}" class="btn btn-light w-100 border text-muted">重置</a>
+        </div>
+    </form>
+</div>
+
+<!-- 考试卡片列表区 -->
+<div class="row">
+    {% if exams %}
+        {% for e, cname in exams %}
+        <div class="col-md-6 mb-4">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="fw-bold">{{ e.title }}</h5>
+                            <p class="text-muted small mb-0"><i class="fas fa-book me-1"></i> {{ cname }}</p>
+                        </div>
+                        <!-- 状态显示 -->
+                        {% if e.has_submitted %}
+                            <span class="badge bg-success">已提交</span>
+                        {% elif e.status_code == 0 %}
+                            <span class="badge bg-warning text-dark">未开始</span>
+                        {% elif e.status_code == 1 %}
+                            <span class="badge bg-primary">进行中</span>
+                        {% else %}
+                            <span class="badge bg-secondary">已结束</span>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+                    <div class="row mb-3">
+                        <div class="col-6 small text-muted">
+                            <i class="far fa-clock me-1"></i> 时长：{{ e.duration }} 分钟
+                        </div>
+                        <div class="col-6 small text-muted">
+                            <i class="far fa-calendar-alt me-1"></i> 截止：{{ e.end_time.strftime('%m-%d %H:%M') }}
+                        </div>
+                    </div>
+
+                    {% if e.has_submitted %}
+                        <a href="{{ url_for('exam_result', exam_id=e.id) }}" class="btn btn-outline-primary w-100">查看我的答卷 (得分: {{ e.score }})</a>
+                    {% elif e.status_code == 1 %}
+                        <a href="{{ url_for('exam_run', exam_id=e.id) }}" class="btn btn-primary w-100 fw-bold">立即进入考试</a>
+                    {% elif e.status_code == 0 %}
+                        <button class="btn btn-secondary w-100" disabled>考试尚未开启</button>
+                    {% else %}
+                        <button class="btn btn-light w-100" disabled>考试已错过</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <!-- 无数据时的展示 -->
+        <div class="col-12 text-center py-5">
+            <div class="text-muted mb-3"><i class="fas fa-folder-open fa-4x opacity-25"></i></div>
+            <h4 class="text-muted">暂无符合条件的考试</h4>
+            <p class="small text-secondary">请稍后再查看～</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    /* 复用管理员页面的样式，保持统一 */
+    .glass-card {
+        background: #fff;
+        border-radius: 15px;
+    }
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+    }
+    .transition { transition: all 0.3s ease; }
+    .bg-primary-subtle { background-color: #eef2ff !important; }
+    .bg-success-subtle { background-color: #f0fdf4 !important; }
+    .bg-secondary-subtle { background-color: #f8fafc !important; }
+</style>
+{% endblock %}

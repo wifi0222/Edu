@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}创建班级 - 教学管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页面标题 -->
+    <div class="page-header">
+        <div class="container">
+            <h1 class="mb-3">
+                <i class="fas fa-plus-circle me-3"></i>创建班级
+            </h1>
+            <p class="lead mb-0">填写班级信息，创建新的班级</p>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-edit text-primary me-2"></i>班级信息
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="createClassForm">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-users text-primary me-2"></i>班级名称 *
+                                    </label>
+                                    <input type="text" class="form-control" name="class_name" required
+                                           placeholder="例如: 23级软件1班"
+                                           style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                    <div class="form-text mt-2 text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>请输入班级完整名称
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-graduation-cap text-success me-2"></i>年级 *
+                                    </label>
+                                    <select class="form-select" name="grade" required
+                                            style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                        <option value="">请选择年级</option>
+                                        {% for year in range(2020, 2030) %}
+                                        <option value="{{ year }}级">{{ year }}级</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-book text-info me-2"></i>专业 *
+                                    </label>
+                                    <input type="text" class="form-control" name="major" required
+                                           placeholder="例如: 软件工程"
+                                           style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-chalkboard-teacher text-warning me-2"></i>班主任
+                                    </label>
+                                    <div class="card bg-light"
+                                         style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-user-tie text-warning me-2"></i>
+                                            <div>
+                                                <strong>{{ session.username }}</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" name="head_teacher_id" value="{{ session.user_id }}">
+<!--                                    <div class="form-text mt-2 text-muted">-->
+<!--                                        <i class="fas fa-info-circle me-1"></i>班主任固定为当前登录教师-->
+<!--                                    </div>-->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-3">
+                                <i class="fas fa-book-open text-danger me-2"></i>关联课程
+                            </label>
+                            <div class="card" style="border: 2px dashed #e5e7eb;">
+                                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                                    {% if courses %}
+                                    <div class="row">
+                                        {% for course in courses %}
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox"
+                                                       name="course_ids" value="{{ course.id }}"
+                                                       id="course_{{ course.id }}"
+                                                       style="width: 18px; height: 18px;">
+                                                <label class="form-check-label ms-2" for="course_{{ course.id }}">
+                                                    <span class="fw-semibold">{{ course.course_name }}</span>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-star text-warning me-1"></i>{{ course.credits }}学分
+                                                        <i class="fas fa-user-tie ms-2 me-1"></i>{{ course.teacher_name }}
+                                                    </small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <div class="text-center py-4">
+                                        <i class="fas fa-book fa-3x text-secondary mb-3"></i>
+                                        <p class="text-muted">暂无可用课程</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="form-text mt-2 text-muted">
+                                <i class="fas fa-info-circle me-1"></i>选择与该班级相关的课程
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between border-top pt-4">
+                            <a href="{{ url_for('class_list') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                <i class="fas fa-save me-2"></i>创建班级
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // 表单提交
+    $('#createClassForm').submit(function() {
+        $('#submitBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>创建中...');
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

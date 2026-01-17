@@ -1,0 +1,244 @@
+
+{% extends "base.html" %}
+
+{% block title %}班级管理 - 教学管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页面标题 -->
+    <div class="page-header">
+        <div class="container">
+            <h1 class="mb-3">
+                <i class="fas fa-users me-3"></i>班级管理
+            </h1>
+            <p class="lead mb-0">管理您的班级信息，查看学生数据</p>
+        </div>
+    </div>
+
+    <!-- 快速操作 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-bolt text-warning me-2"></i>快速操作
+                            </h5>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('create_class') }}" class="btn btn-primary">
+                                <i class="fas fa-plus-circle me-2"></i>创建班级
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 筛选栏 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-filter text-primary me-2"></i>筛选条件
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">年级</label>
+                    <select name="grade" class="form-select" style="border-radius: 8px; border: 2px solid #e5e7eb;">
+                        <option value="">全部年级</option>
+                        {% for grade in grades %}
+                        <option value="{{ grade }}" {% if selected_grade == grade %}selected{% endif %}>
+                            {{ grade }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">专业</label>
+                    <select name="major" class="form-select" style="border-radius: 8px; border: 2px solid #e5e7eb;">
+                        <option value="">全部专业</option>
+                        {% for major in majors %}
+                        <option value="{{ major }}" {% if selected_major == major %}selected{% endif %}>
+                            {{ major }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>筛选
+                        </button>
+                        <a href="{{ url_for('class_list') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo me-2"></i>重置
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 班级列表 -->
+    {% for grade, class_list in grouped_classes.items() %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-graduation-cap me-2 text-info"></i>{{ grade }}
+                <span class="badge bg-primary ms-2">{{ class_list|length }}个班级</span>
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+                {% for class_item in class_list %}
+                <div class="col-xl-4 col-lg-6 col-md-6">
+                    <div class="card h-100 border shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <h5 class="card-title text-primary mb-0">{{ class_item.class_name }}</h5>
+                                <span class="badge bg-success">
+                                    <i class="fas fa-user-graduate me-1"></i>{{ class_item.student_count }}
+                                </span>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-graduation-cap text-secondary me-2"></i>
+                                    <span class="text-muted">{{ class_item.major }}</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-chalkboard-teacher text-secondary me-2"></i>
+                                    <span class="text-muted">{{ class_item.head_teacher }}</span>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-calendar-alt text-secondary me-2"></i>
+                                    <small class="text-muted">{{ class_item.create_time }}</small>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                                <div class="btn-group">
+                                    <a href="{{ url_for('class_detail', class_id=class_item.id) }}"
+                                       class="btn btn-sm btn-outline-primary" title="详情">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('manage_students', class_id=class_item.id) }}"
+                                       class="btn btn-sm btn-outline-success" title="学生管理">
+                                        <i class="fas fa-user-edit"></i>
+                                    </a>
+                                    <a href="{{ url_for('edit_class', class_id=class_item.id) }}"
+                                       class="btn btn-sm btn-outline-warning" title="编辑">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <!-- 修改删除按钮：使用onclick事件 -->
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            onclick="deleteClass({{ class_item.id }}, '{{ class_item.class_name }}')"
+                                            title="删除">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <div class="mb-4">
+                <i class="fas fa-users-slash fa-4x text-secondary"></i>
+            </div>
+            <h4 class="text-muted mb-3">暂无班级数据</h4>
+            <p class="text-muted mb-4">您还没有创建任何班级，开始创建第一个班级吧！</p>
+            <a href="{{ url_for('create_class') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus-circle me-2"></i>创建第一个班级
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% block extra_js %}
+<script>
+// 删除班级函数 - 使用原生JavaScript的fetch API
+function deleteClass(classId, className) {
+    // 显示确认对话框
+    const confirmed = confirm(`确定要删除班级"${className}"吗？\n\n⚠️ 此操作将同时删除：\n• 班级信息\n• 班级所有学生的关联\n• 班级所有课程的关联\n\n此操作不可恢复！`);
+
+    if (!confirmed) {
+        return; // 用户取消操作
+    }
+
+    // 获取按钮元素以显示加载状态
+    const event = window.event || arguments.callee.caller.arguments[0];
+    const button = event.target.closest('button') || event.target;
+    const originalHtml = button.innerHTML;
+
+    // 显示加载状态
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    button.disabled = true;
+
+    // 发送删除请求
+    fetch(`/classes/${classId}/delete`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => {
+        // 先解析JSON响应
+        return response.json().then(data => {
+            return {
+                status: response.status,
+                data: data
+            };
+        });
+    })
+    .then(result => {
+        if (result.status === 200 && result.data.success) {
+            // 删除成功
+            alert('班级删除成功！');
+            // 刷新页面
+            location.reload();
+        } else if (result.status === 401) {
+            // 未授权，需要登录
+            alert('请先登录！');
+            window.location.href = '/login';
+        } else if (result.status === 403) {
+            // 权限不足
+            alert('您没有权限执行此操作！');
+            // 恢复按钮状态
+            button.innerHTML = originalHtml;
+            button.disabled = false;
+        } else {
+            // 其他错误
+            const errorMsg = result.data.message || '删除失败';
+            alert(`删除失败: ${errorMsg}`);
+            // 恢复按钮状态
+            button.innerHTML = originalHtml;
+            button.disabled = false;
+        }
+    })
+    .catch(error => {
+        // 网络错误或其他异常
+        console.error('删除请求失败:', error);
+        alert('请求失败，请检查网络连接后重试。');
+        // 恢复按钮状态
+        button.innerHTML = originalHtml;
+        button.disabled = false;
+    });
+}
+
+// 页面加载完成后的初始化
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('班级管理页面加载完成');
+});
+</script>
+{% endblock %}
+{% endblock %}

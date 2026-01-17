@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}{{ assignment.title }} - 作业详情{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('list_assignments') }}">作业管理</a></li>
+            <li class="breadcrumb-item active">作业详情</li>
+        </ol>
+    </nav>
+
+    <!-- 作业头部信息 -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 15px;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge rounded-pill mb-2 px-3 py-2
+                        {% if assignment.status == 0 %}bg-secondary-subtle text-secondary
+                        {% elif assignment.status == 1 %}bg-primary-subtle text-primary
+                        {% else %}bg-danger-subtle text-danger{% endif %}">
+                        {{ '未开始' if assignment.status == 0 else ('进行中' if assignment.status == 1 else '已截止') }}
+                    </span>
+                    <h2 class="fw-bold text-dark mb-2">{{ assignment.title }}</h2>
+                    <p class="text-muted mb-1">
+                        <i class="fas fa-university me-1"></i> {{ assignment.course.course_name if assignment.course else '未知课程' }}
+                        {% if assignment.class_info %}
+                        <span class="ms-2">
+                            <i class="fas fa-users me-1"></i> {{ assignment.class_info.class_name }}
+                        </span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="text-end">
+                    <div class="h3 mb-0 fw-bold text-primary">{{ assignment.submitted_count }}/{{ total_students }}</div>
+                    <div class="small text-muted">已提交/总人数</div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="small text-muted mb-1">截止时间</label>
+                        <div class="fw-bold {% if assignment.status == 2 %}text-danger{% endif %}">
+                            {{ assignment.deadline.strftime('%Y-%m-%d %H:%M') if assignment.deadline else '未设置' }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="small text-muted mb-1">当前状态</label>
+                        <div class="fw-bold {% if assignment.status == 1 %}text-success{% elif assignment.status == 2 %}text-danger{% else %}text-warning{% endif %}">
+                            {{ '未开始' if assignment.status == 0 else ('进行中' if assignment.status == 1 else '已截止') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if assignment.attachment_url %}
+            <div class="mt-3">
+                <a href="{{ assignment.attachment_url }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-paperclip me-1"></i> 下载作业附件
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 作业要求详情 -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 15px;">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-file-alt me-2"></i>作业要求</h5>
+            <div class="p-3 bg-light rounded">
+                <div style="white-space: pre-line;">{{ assignment.requirements if assignment.requirements else '暂无具体要求' }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 学生提交列表 -->
+    <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-users me-2"></i>学生提交情况</h5>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>学号</th>
+                            <th>姓名</th>
+                            <th>提交状态</th>
+                            <th>提交时间</th>
+                            <th>得分</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ student.id }}</td>
+                            <td>{{ student.username }}</td>
+                            <td>
+                                {% if student.submission %}
+                                    <span class="badge bg-success-subtle text-success">
+                                        <i class="fas fa-check-circle me-1"></i> 已提交
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger">
+                                        <i class="fas fa-times-circle me-1"></i> 未提交
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.submission and student.submission.submit_time %}
+                                    {{ student.submission.submit_time.strftime('%Y-%m-%d %H:%M') }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.submission and student.submission.score is not none %}
+                                    <span class="fw-bold {% if student.submission.score >= 60 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ student.submission.score }}
+                                    </span>
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.submission %}
+                                    <a href="{{ url_for('grade_assignment', assignment_id=assignment.id, student_id=student.id) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit me-1"></i> 批改
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted small">等待提交</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-success-subtle { background-color: #f0fdf4 !important; }
+</style>
+{% endblock %}

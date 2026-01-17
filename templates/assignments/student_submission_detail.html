@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}提交详情 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard_student') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_list_assignments') }}">我的作业</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_assignment_detail', assignment_id=assignment.id) }}">{{ assignment.title }}</a></li>
+            <li class="breadcrumb-item active">提交详情</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div>
+                            <h2 class="mb-2">我的提交</h2>
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <span class="badge bg-primary">{{ assignment.course.course_name }}</span>
+                                <span class="badge bg-success">已提交</span>
+                                {% if submission.score is not none %}
+                                <span class="badge bg-info">已评分: {{ submission.score }}/100</span>
+                                {% else %}
+                                <span class="badge bg-warning">待批改</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted mb-1">提交时间</div>
+                            <div class="fw-bold">{{ submission.submit_time.strftime('%Y-%m-%d %H:%M') }}</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-file-alt me-2"></i>提交内容</h5>
+                        {% if submission.content %}
+                        <div class="border rounded p-4 bg-light mb-3">
+                            {{ submission.content|nl2br|safe }}
+                        </div>
+                        {% endif %}
+                        
+                        {% if submission.attachment_url %}
+                        <div>
+                            <h6 class="fw-bold text-secondary mb-2">提交的附件</h6>
+                            <div class="d-flex align-items-center p-3 border rounded">
+                                <i class="fas fa-file-alt text-primary fa-2x me-3"></i>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ submission.attachment_url.split('/')[-1] }}</h6>
+                                    <p class="text-muted small mb-0">
+                                        提交时间: {{ submission.submit_time.strftime('%Y-%m-%d %H:%M') }}
+                                    </p>
+                                </div>
+                                <a href="{{ submission.attachment_url }}" 
+                                   class="btn btn-outline-primary me-2" target="_blank">
+                                    <i class="fas fa-download"></i> 下载
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- 教师批改 -->
+                    {% if submission.score is not none %}
+                    <div class="border rounded p-4 bg-light">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-graduation-cap me-2"></i>教师批改</h5>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6 mb-3">
+                                <div class="p-4 border rounded bg-white text-center">
+                                    <div class="display-2 fw-bold text-{{ 
+                                        'danger' if submission.score < 60 
+                                        else 'warning' if submission.score < 80 
+                                        else 'success' 
+                                    }}">
+                                        {{ submission.score }}
+                                    </div>
+                                    <div class="text-muted">得分 / 100</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-4 border rounded bg-white h-100">
+                                    <h6 class="fw-bold text-secondary mb-3">教师评语</h6>
+                                    {% if submission.comment %}
+                                    <div class="border rounded p-3 bg-light">
+                                        {{ submission.comment|nl2br|safe }}
+                                    </div>
+                                    {% else %}
+                                    <div class="text-center py-4">
+                                        <i class="fas fa-comment-slash text-muted fa-2x mb-2"></i>
+                                        <p class="text-muted mb-0">暂无评语</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle fa-2x me-3"></i>
+                            <div>
+                                <h6 class="fw-bold mb-1">等待教师批改</h6>
+                                <p class="mb-0">您的作业已成功提交，正在等待教师批改。批改完成后，您将看到得分和评语。</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-4">作业信息</h5>
+                    
+                    <div class="mb-4">
+                        <h6 class="fw-bold mb-3">{{ assignment.title }}</h6>
+                        <div class="mb-2">
+                            <span class="text-secondary">课程：</span>
+                            <span class="fw-bold">{{ assignment.course.course_name }}</span>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-secondary">截止时间：</span>
+                            <span class="fw-bold">{{ assignment.deadline.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-secondary">提交时间：</span>
+                            <span class="fw-bold">{{ submission.submit_time.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        {% if assignment.status == 1 %}
+                        <a href="{{ url_for('student_submit_assignment', assignment_id=assignment.id) }}" 
+                           class="btn btn-warning">
+                            <i class="fas fa-edit me-1"></i>重新提交
+                        </a>
+                        {% endif %}
+                        
+                        <a href="{{ url_for('student_assignment_detail', assignment_id=assignment.id) }}" 
+                           class="btn btn-outline-primary">
+                            <i class="fas fa-arrow-left me-1"></i>返回作业详情
+                        </a>
+                        
+                        <a href="{{ url_for('student_list_assignments') }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-list me-1"></i>返回作业列表
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 教师信息 -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">教师信息</h5>
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" 
+                             style="width: 50px; height: 50px;">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-1">{{ assignment.teacher.username }}</h6>
+                            <p class="text-muted small mb-0">{{ assignment.teacher.department }}</p>
+                            <p class="text-muted small mb-0">{{ assignment.teacher.email }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

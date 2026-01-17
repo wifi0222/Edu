@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}课程管理 - EduSmart{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">首页</a></li>
+        <li class="breadcrumb-item active">课程管理</li>
+    </ol>
+</nav>
+<div class="container-fluid">
+    <!-- 头部区域：标题与创建按钮 -->
+    <div class="d-flex justify-content-between align-items-end mb-4 fade-in-up">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">
+                <i class="breadcrumb-item active"></i>课程管理
+            </h2>
+            <p class="text-muted mb-0 small ls-1">管理您的教学课程资源与状态</p>
+        </div>
+        <a href="{{ url_for('create_course') }}" class="btn btn-primary rounded-pill shadow-sm px-4">
+            <i class="fas fa-plus me-2"></i> 创建新课程
+        </a>
+    </div>
+
+    <!-- 搜索与筛选工具栏 -->
+    <div class="card border-0 shadow-sm mb-4 fade-in-up" style="animation-delay: 0.1s;">
+        <div class="card-body p-3">
+            <form method="GET" class="row g-2 align-items-center">
+                <div class="col-lg-4 col-md-12">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control bg-light border-start-0 ps-0" name="search" placeholder="输入课程名称查找..."
+                               value="{{ request.args.get('search', '') }}">
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <select class="form-select bg-light" name="status">
+                        <option value="">全部状态</option>
+                        <option value="0" {% if request.args.get('status') == '0' %}selected{% endif %}>未开始</option>
+                        <option value="1" {% if request.args.get('status') == '1' %}selected{% endif %}>进行中</option>
+                        <option value="2" {% if request.args.get('status') == '2' %}selected{% endif %}>已结束</option>
+                        <option value="3" {% if request.args.get('status') == '3' %}selected{% endif %}>已下架</option>
+                    </select>
+                </div>
+                <div class="col-md-3 col-6">
+                    <select class="form-select bg-light" name="sort">
+                        <option value="status" {% if request.args.get('sort', 'status') == 'status' %}selected{% endif %}>按状态排序</option>
+                        <option value="name" {% if request.args.get('sort') == 'name' %}selected{% endif %}>按名称排序</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-12">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100">搜索</button>
+                        <a href="/courses" class="btn btn-light w-100" title="重置筛选"><i class="fas fa-redo"></i></a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 课程列表主卡片 -->
+    <form id="batchForm" method="POST" action="{{ url_for('batch_courses') }}">
+        <div class="card border-0 shadow-sm fade-in-up" style="animation-delay: 0.2s;">
+            <!-- 表格顶部：批量操作区 -->
+            <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <div class="form-check me-3">
+                        <input class="form-check-input" type="checkbox" id="selectAll">
+                        <label class="form-check-label fw-bold text-muted small" for="selectAll">全选</label>
+                    </div>
+                    <span class="text-muted small border-start ps-3" id="selection-hint">请勾选课程进行批量操作</span>
+                </div>
+
+                <div class="d-flex gap-2 align-items-center" id="batch-actions" style="opacity: 0.5; pointer-events: none; transition: all 0.3s;">
+                    <select class="form-select form-select-sm" name="batch_action" style="width: 140px;">
+                        <option value="">选择操作...</option>
+                        <option value="status_1">设为进行中</option>
+                        <option value="status_2">设为已结束</option>
+                        <option value="status_3">设为下架</option>
+                        <option value="delete">批量删除</option>
+                    </select>
+                    <button type="submit" class="btn btn-warning btn-sm px-3">执行</button>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light bg-opacity-50 text-muted small text-uppercase">
+                            <tr>
+                                <th width="50" class="ps-4">#</th>
+                                <th width="35%">课程信息</th>
+                                <th width="15%" class="text-center">学分</th>
+                                <th width="15%" class="text-center">状态</th>
+                                <th width="30%" class="text-end pe-4">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for course in courses %}
+                            <tr>
+                                <td class="ps-4">
+                                    <input class="form-check-input course-check" type="checkbox" name="course_ids" value="{{ course.id }}">
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="course-icon bg-primary bg-opacity-10 text-primary rounded-3 me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="fas fa-book"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark">{{ course.course_name }}</div>
+                                            {% if course.description %}
+                                            <div class="text-muted small text-truncate" style="max-width: 250px;">
+                                                {{ course.description|striptags|truncate(50) }}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border fw-normal">{{ course.credits or '0.0' }}</span>
+                                </td>
+                                <td class="text-center">
+                                    {% if course.status == 0 %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3">未开始</span>
+                                    {% elif course.status == 1 %}
+                                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3"><i class="fas fa-circle fa-xs me-1"></i>进行中</span>
+                                    {% elif course.status == 2 %}
+                                    <span class="badge bg-info bg-opacity-10 text-info rounded-pill px-3">已结束</span>
+                                    {% elif course.status == 3 %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3">已下架</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group">
+                                        <a href="{{ url_for('course_detail', course_id=course.id) }}"
+                                           class="btn btn-sm btn-link text-dark text-decoration-none" title="详情">
+                                           <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('edit_course', course_id=course.id) }}"
+                                           class="btn btn-sm btn-link text-primary text-decoration-none" title="编辑">
+                                           <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none" title="删除"
+                                                onclick="confirmDelete('{{ url_for('delete_course', course_id=course.id) }}')">
+                                           <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <div class="mb-3 text-muted opacity-25">
+                                        <i class="fas fa-box-open fa-3x"></i>
+                                    </div>
+                                    <p class="text-muted mb-2">暂无课程数据</p>
+                                    <a href="{{ url_for('create_course') }}" class="btn btn-sm btn-primary rounded-pill">
+                                        立即创建
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- 底部简易分页或统计 -->
+            <div class="card-footer bg-transparent border-top-0 py-3">
+                <div class="text-muted small">
+                    共找到 <span class="fw-bold text-dark">{{ courses|length }}</span> 门课程
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    /* 样式微调 */
+    .ls-1 { letter-spacing: 1px; }
+    .fade-in-up { animation: fadeInUp 0.6s ease-out forwards; opacity: 0; transform: translateY(20px); }
+    @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+
+    /* 覆盖 Select 样式使其更美观 */
+    .form-select, .form-control {
+        border-color: rgba(0,0,0,0.1);
+        box-shadow: none !important;
+    }
+    .form-select:focus, .form-control:focus {
+        border-color: var(--bs-primary);
+        background-color: #fff;
+    }
+
+    /* 图标按钮悬停效果 */
+    .btn-link:hover {
+        background-color: rgba(0,0,0,0.05);
+        border-radius: 4px;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.course-check');
+    const batchActions = document.getElementById('batch-actions');
+    const selectionHint = document.getElementById('selection-hint');
+
+    // 更新批量操作区域状态
+    function updateBatchUI() {
+        const checkedCount = document.querySelectorAll('.course-check:checked').length;
+        if (checkedCount > 0) {
+            batchActions.style.opacity = '1';
+            batchActions.style.pointerEvents = 'auto';
+            selectionHint.innerHTML = `已选择 <span class="fw-bold text-primary">${checkedCount}</span> 项`;
+        } else {
+            batchActions.style.opacity = '0.5';
+            batchActions.style.pointerEvents = 'none';
+            selectionHint.textContent = '请勾选课程进行批量操作';
+        }
+    }
+
+    // 全选逻辑
+    selectAll.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = this.checked);
+        updateBatchUI();
+    });
+
+    // 单选逻辑
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const allChecked = document.querySelectorAll('.course-check:checked').length === checkboxes.length;
+            selectAll.checked = allChecked;
+            updateBatchUI();
+        });
+    });
+
+    // 批量表单提交拦截
+    document.getElementById('batchForm').addEventListener('submit', function(e) {
+        const action = this.batch_action.value;
+        const checkedCount = document.querySelectorAll('.course-check:checked').length;
+
+        if (!action) { e.preventDefault(); alert('请选择批量操作类型'); return; }
+        if (checkedCount === 0) { e.preventDefault(); return; }
+
+        let msg = `确定要对选中的 ${checkedCount} 门课程执行此操作吗？`;
+        if (action === 'delete') msg = `警告：确定要彻底删除选中的 ${checkedCount} 门课程吗？此操作无法撤销！`;
+
+        if (!confirm(msg)) { e.preventDefault(); }
+    });
+});
+
+// 单个删除确认
+function confirmDelete(url) {
+    if(confirm('确定要删除这门课程吗？关联的考试和数据可能会受到影响。')) {
+        window.location.href = url;
+    }
+}
+</script>
+{% endblock %}

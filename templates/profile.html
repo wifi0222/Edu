@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block title %}个人中心 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid fade-in-up">
+    <!-- 顶部标题 -->
+    <div class="mb-4">
+        <h2 class="fw-bold text-dark mb-1">
+            <i class="fas fa-id-card-clip me-2 text-primary"></i>个人中心
+        </h2>
+        <p class="text-muted small ls-1">查看与管理您的个人档案信息</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+
+            <!-- 个人信息主卡片 -->
+            <div class="card border-0 shadow-sm overflow-visible"> <!-- overflow-visible 允许头像突出显示 -->
+
+                <!-- 卡片顶部彩色背景 -->
+                <div class="profile-header-bg rounded-top-4"></div>
+
+                <div class="card-body p-4 position-relative">
+
+                    <!-- 头像 (绝对定位，向上偏移) -->
+                    <div class="profile-avatar-wrapper">
+                        <div class="profile-avatar shadow">
+                            {{ user.username[0] | upper if user.username else 'U' }}
+                        </div>
+                    </div>
+
+                    <!-- 姓名与身份 (增加 margin-top 避开头像) -->
+                    <div class="text-center profile-info-section mb-4">
+                        <h3 class="fw-bold mb-2">{{ user.username }}</h3>
+
+                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                            <!-- 角色标签 -->
+                            {% if role == 'admin' %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2 rounded-pill border border-danger border-opacity-10">
+                                    <i class="fas fa-user-shield me-1"></i> 系统管理员
+                                </span>
+                            {% elif role == 'teacher' %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill border border-primary border-opacity-10">
+                                    <i class="fas fa-chalkboard-teacher me-1"></i> 授课教师
+                                </span>
+                            {% else %}
+                                <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill border border-success border-opacity-10">
+                                    <i class="fas fa-user-graduate me-1"></i> 在校学生
+                                </span>
+                            {% endif %}
+
+                            <!-- 状态标签 -->
+                            <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill">
+                                <i class="fas fa-check-circle me-1 text-success"></i> 状态正常
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr class="opacity-10 my-4">
+
+                    <!-- 详细信息列表 -->
+                    <h5 class="fw-bold mb-4 text-muted small text-uppercase ls-1">
+                        <i class="fas fa-list-ul me-2"></i>基本资料
+                    </h5>
+
+                    <div class="row g-3 g-md-4">
+                        <!-- 账号/工号/学号 -->
+                        <div class="col-md-6">
+                            <div class="info-card p-3 rounded-3 h-100 border transition-hover">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="icon-square bg-white text-primary shadow-sm rounded-circle me-3">
+                                        <i class="fas fa-id-badge"></i>
+                                    </div>
+                                    <span class="text-muted small fw-bold">
+                                        {% if role == 'student' %}学号
+                                        {% elif role == 'teacher' %}工号
+                                        {% else %}管理员ID{% endif %}
+                                    </span>
+                                </div>
+                                <div class="fs-5 fw-bold text-dark ps-5 ms-1">{{ user.id }}</div>
+                            </div>
+                        </div>
+
+                        <!-- 邮箱 -->
+                        <div class="col-md-6">
+                            <div class="info-card p-3 rounded-3 h-100 border transition-hover">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="icon-square bg-white text-info shadow-sm rounded-circle me-3">
+                                        <i class="fas fa-envelope"></i>
+                                    </div>
+                                    <span class="text-muted small fw-bold">电子邮箱</span>
+                                </div>
+                                <div class="fs-5 fw-bold text-dark ps-5 ms-1">{{ user.email or '未绑定' }}</div>
+                            </div>
+                        </div>
+
+                        <!-- 差异化字段：院系 (学生/教师) -->
+                        {% if role != 'admin' %}
+                        <div class="col-md-6">
+                            <div class="info-card p-3 rounded-3 h-100 border transition-hover">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="icon-square bg-white text-warning shadow-sm rounded-circle me-3">
+                                        <i class="fas fa-university"></i>
+                                    </div>
+                                    <span class="text-muted small fw-bold">所属院系</span>
+                                </div>
+                                <div class="fs-5 fw-bold text-dark ps-5 ms-1">{{ user.department or '未分配' }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- 差异化字段：班级 (仅学生) -->
+                        {% if role == 'student' %}
+                        <div class="col-md-6">
+                            <div class="info-card p-3 rounded-3 h-100 border transition-hover">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="icon-square bg-white text-success shadow-sm rounded-circle me-3">
+                                        <i class="fas fa-users"></i>
+                                    </div>
+                                    <span class="text-muted small fw-bold">所属班级</span>
+                                </div>
+                                <div class="fs-5 fw-bold text-dark ps-5 ms-1">{{ class_name }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- 注册时间 -->
+                        <div class="col-md-6">
+                            <div class="info-card p-3 rounded-3 h-100 border transition-hover">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="icon-square bg-white text-secondary shadow-sm rounded-circle me-3">
+                                        <i class="fas fa-clock"></i>
+                                    </div>
+                                    <span class="text-muted small fw-bold">注册时间</span>
+                                </div>
+                                <div class="fs-5 fw-bold text-dark ps-5 ms-1">
+                                    {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '未知' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 底部操作按钮 -->
+                    <div class="d-flex justify-content-end gap-2 mt-5">
+                        <button type="button" class="btn btn-light text-muted" onclick="history.back()">
+                            返回上一页
+                        </button>
+                        <button type="button" class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#changePwdModal">
+                            <i class="fas fa-key me-2"></i>修改密码
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 修改密码模态框 -->
+<div class="modal fade" id="changePwdModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light border-bottom-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-key text-primary me-2"></i>修改安全密码
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <!-- 消息提示区域 -->
+                <div id="pwdAlert" class="alert alert-danger d-none" role="alert"></div>
+
+                <form id="changePwdForm">
+                    <!-- 隐藏字段：用户ID -->
+                    <input type="hidden" name="user_id" value="{{ user.id }}">
+
+                    <!-- 原密码 -->
+                    <div class="mb-3">
+                        <label for="old_pwd" class="form-label small text-muted fw-bold">原密码</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-lock text-secondary"></i></span>
+                            <input type="password" class="form-control border-start-0 ps-0" id="old_pwd" name="old_pwd" placeholder="请输入当前使用的密码" required>
+                        </div>
+                    </div>
+
+                    <!-- 新密码 -->
+                    <div class="mb-3">
+                        <label for="new_pwd" class="form-label small text-muted fw-bold">新密码</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-key text-secondary"></i></span>
+                            <input type="password" class="form-control border-start-0 ps-0" id="new_pwd" name="new_pwd" placeholder="请输入新密码" required>
+                        </div>
+                    </div>
+
+                    <!-- 确认密码 -->
+                    <div class="mb-4">
+                        <label for="confirm_pwd" class="form-label small text-muted fw-bold">确认新密码</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-check-double text-secondary"></i></span>
+                            <input type="password" class="form-control border-start-0 ps-0" id="confirm_pwd" name="confirm_pwd" placeholder="请再次输入新密码" required>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer border-top-0 px-4 pb-4">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary px-4" id="savePwdBtn">
+                    <span id="btnSpinner" class="spinner-border spinner-border-sm d-none me-1" role="status" aria-hidden="true"></span>
+                    确认修改
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const saveBtn = document.getElementById('savePwdBtn');
+    const form = document.getElementById('changePwdForm');
+    const alertBox = document.getElementById('pwdAlert');
+    const btnSpinner = document.getElementById('btnSpinner');
+
+    saveBtn.addEventListener('click', function() {
+        // 1. 获取表单数据
+        const formData = new FormData(form);
+        const newPwd = formData.get('new_pwd');
+        const confirmPwd = formData.get('confirm_pwd');
+        const oldPwd = formData.get('old_pwd');
+
+        // 2. 前端简单校验
+        if (!oldPwd || !newPwd || !confirmPwd) {
+            showAlert('请填写所有必填项', 'danger');
+            return;
+        }
+
+        if (newPwd !== confirmPwd) {
+            showAlert('两次输入的新密码不一致', 'danger');
+            return;
+        }
+
+        // 3. UI 交互：禁用按钮，显示加载动画
+        saveBtn.disabled = true;
+        btnSpinner.classList.remove('d-none');
+        alertBox.classList.add('d-none'); // 隐藏之前的报错
+
+        // 4. 发送 AJAX 请求给后端
+        fetch('/change-password', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                // 后端返回错误（如原密码错误）
+                showAlert(data.error, 'danger');
+            } else if (data.success) {
+                // 修改成功
+                showAlert(data.success, 'success');
+                form.reset(); // 清空表单
+
+                // 1.5秒后关闭模态框
+                setTimeout(() => {
+                    const modalEl = document.getElementById('changePwdModal');
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    modal.hide();
+                    alertBox.classList.add('d-none'); // 重置提示框
+                }, 1500);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('系统错误，请稍后再试', 'danger');
+        })
+        .finally(() => {
+            // 恢复按钮状态
+            saveBtn.disabled = false;
+            btnSpinner.classList.add('d-none');
+        });
+    });
+
+    // 辅助函数：显示提示信息
+    function showAlert(message, type) {
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${type}`; // 切换 danger 或 success
+        alertBox.classList.remove('d-none');
+    }
+});
+</script>
+<style>
+    .ls-1 { letter-spacing: 1px; }
+
+    /* 圆角修复 */
+    .rounded-top-4 { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+
+    /* 顶部彩色背景条 */
+    .profile-header-bg {
+        height: 120px;
+        background: linear-gradient(135deg, #4481eb 0%, #04befe 100%);
+        width: 100%;
+    }
+
+    /* 头像容器 - 修复定位问题 */
+    .profile-avatar-wrapper {
+        position: absolute;
+        top: -50px; /* 向上提拉50px，让头像一半在背景上一半在卡片上 */
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+    }
+
+    /* 头像本体 */
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        background: #fff;
+        border: 4px solid #fff; /* 纯白边框 */
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #4481eb;
+    }
+
+    /* 名字区域 - 修复重叠问题 */
+    .profile-info-section {
+        margin-top: 55px; /* 向下推，给头像留出空间 (50px半高 + 5px间距) */
+    }
+
+    /* 信息卡片样式 */
+    .info-card {
+        background: rgba(248, 249, 250, 0.6);
+        border-color: rgba(0,0,0,0.05) !important;
+    }
+
+    .transition-hover {
+        transition: all 0.2s ease;
+    }
+    .transition-hover:hover {
+        background: #fff;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        transform: translateY(-2px);
+    }
+
+    /* 图标方块 */
+    .icon-square {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+
+    /* 动画 */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    @keyframes fadeInUp {
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+{% endblock %}

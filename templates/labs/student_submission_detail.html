@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}评测结果 - {{ lab.title }} - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard_student') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_list_labs') }}">我的实验</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_lab_detail', lab_id=lab.id) }}">{{ lab.title }}</a></li>
+            <li class="breadcrumb-item active">评测结果</li>
+        </ol>
+    </nav>
+
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">实验评测结果</h2>
+            <p class="text-muted mb-0">{{ lab.title }} • 提交时间: {{ submission.submit_time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+        </div>
+        <div class="col-md-4 text-end">
+            {# 核心修改1：仅未截止 + 未批改（score=-1）时显示重新提交按钮 #}
+            {% if now < lab.deadline and submission.score == -1 %}
+            <a href="{{ url_for('student_submit_lab', lab_id=lab.id) }}" class="btn btn-warning">
+                <i class="fas fa-edit me-1"></i>重新提交
+            </a>
+            {% endif %}
+            <a href="{{ url_for('student_lab_detail', lab_id=lab.id) }}" class="btn btn-outline-secondary ms-2">
+                <i class="fas fa-arrow-left me-1"></i>返回
+            </a>
+        </div>
+    </div>
+
+    <!-- 评测概览 -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    {# 核心修改2：未批改时显示“尚未批改”，而非0 #}
+                    <div class="display-4 fw-bold text-{{ 'success' if submission.result_status == 'Accepted' else ('warning' if submission.score == -1 else 'danger') }}">
+                        {% if submission.score == -1 %}
+                            尚未批改
+                        {% else %}
+                            {{ submission.score if submission.score is not none else 0 }}
+                        {% endif %}
+                    </div>
+                    <div class="text-muted">
+                        {% if submission.score == -1 %}
+                            教师批改状态
+                        {% else %}
+                            评测得分
+                        {% endif %}
+                    </div>
+                    <div class="mt-3">
+                        <span class="badge bg-{{ submission.result_color }} fs-6">
+                            {{ submission.result_text }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="mb-3"><i class="fas fa-info-circle text-primary me-2"></i>评测信息</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <span class="fw-bold">提交时间:</span>
+                                <span class="ms-2">{{ submission.submit_time.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                            </div>
+
+                            {# 新增：显示批改状态 #}
+                            <div class="mb-2">
+                                <span class="fw-bold">批改状态:</span>
+                                <span class="badge bg-{{ 'warning' if submission.score == -1 else 'info' }} ms-2">
+                                    {{ '尚未批改' if submission.score == -1 else '已批改' }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-2">
+                                <span class="fw-bold">实验语言:</span>
+                                <span class="badge bg-dark ms-2">{{ lab.language }}</span>
+                            </div>
+                            <div class="mb-2">
+                                <span class="fw-bold">资源限制:</span>
+                                <span class="ms-2">{{ lab.time_limit }}ms / {{ lab.memory_limit }}MB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if submission.attachment_url %}
+                    <div class="mt-3 pt-3 border-top">
+                        <span class="fw-bold">实验报告:</span>
+                        <a href="{{ submission.attachment_url }}" target="_blank" class="btn btn-sm btn-outline-primary ms-2">
+                            <i class="fas fa-download me-1"></i>下载报告
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 提交的代码 -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-code text-primary me-2"></i>提交的代码</h5>
+                    <span class="badge bg-dark">{{ lab.language }}</span>
+                </div>
+                <div class="card-body">
+                    <pre style="background: #f8f9fa; padding: 1rem; border-radius: 0.5rem; max-height: 400px; overflow: auto;"><code>{{ submission.code }}</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- 评测详情 -->
+        <div class="col-lg-6">
+            {% if submission.compile_info and "错误" in submission.result_text %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0 text-danger"><i class="fas fa-exclamation-triangle me-2"></i>编译信息</h5>
+                </div>
+                <div class="card-body">
+                    <pre style="background: #fff3cd; padding: 1rem; border-radius: 0.5rem; color: #856404; white-space: pre-wrap;">{{ submission.compile_info }}</pre>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if submission.output_result %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0 text-success"><i class="fas fa-terminal me-2"></i>运行输出</h5>
+                </div>
+                <div class="card-body">
+                    <pre style="background: #d1e7dd; padding: 1rem; border-radius: 0.5rem; color: #0f5132; white-space: pre-wrap;">{{ submission.output_result }}</pre>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0 text-info"><i class="fas fa-comment me-2"></i>教师评语</h5>
+                </div>
+                <div class="card-body">
+                    <div class="p-3 bg-light rounded">
+                        {{ submission.comment|nl2br|safe }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 历史提交记录/重新提交区域 -->
+    {# 核心修改3：仅实验进行中 + 未批改（score=-1）时显示重新提交卡片 #}
+    {% if lab.status == 1 and submission.score == -1 %}
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-header bg-white border-0">
+            <h5 class="mb-0"><i class="fas fa-history me-2"></i>重新提交</h5>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info">
+                <i class="fas fa-lightbulb me-2"></i>
+                您可以在截止时间前重新提交实验代码，系统将以最后一次提交为准进行评测。<strong class="text-danger">教师批改后将不可重新提交</strong>。
+            </div>
+            <div class="text-center">
+                <a href="{{ url_for('student_submit_lab', lab_id=lab.id) }}" class="btn btn-warning btn-lg">
+                    <i class="fas fa-redo me-2"></i>重新提交实验
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# 新增：已批改时显示提示 #}
+    {% if lab.status == 1 and submission.score != -1 %}
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-header bg-white border-0">
+            <h5 class="mb-0"><i class="fas fa-lock me-2"></i>提交限制</h5>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                该提交已由教师批改，不可重新提交！
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+pre {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.4;
+}
+</style>
+{% endblock %}

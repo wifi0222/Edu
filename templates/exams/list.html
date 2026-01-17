@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}考试安排管理 - EduSmart{% endblock %}
+
+{% block content %}
+<!-- Flash 消息提示区域 -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, msg in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show mb-4 border-0 shadow-sm" style="border-radius: 10px;">
+            <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>{{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<!-- 顶部面包屑与标题 -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="/" class="text-decoration-none">首页</a></li>
+                <li class="breadcrumb-item active">考试管理</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold text-dark">考试安排预览</h2>
+    </div>
+    <div class="text-end">
+        <a href="{{ url_for('edit_exam') }}" class="btn btn-success px-4 py-2 shadow-sm fw-bold">
+            <i class="fas fa-plus-circle me-1"></i> 发布新考试
+        </a>
+    </div>
+</div>
+
+<!-- 筛选工具栏 -->
+<div class="glass-card mb-4 p-3 shadow-sm border-0 bg-white" style="border-radius: 15px;">
+    <form class="row g-3 align-items-center" method="GET" action="{{ url_for('list_exams') }}">
+        <div class="col-md-4">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="fas fa-book text-muted"></i></span>
+                <select name="course_id" class="form-select border-start-0 shadow-none">
+                    <option value="">所有关联课程</option>
+                    {% for c in courses %}
+                    <option value="{{ c.id }}"
+                        {% if request.args.get('course_id') and request.args.get('course_id')|int == c.id %}selected{% endif %}>
+                        {{ c.course_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="fas fa-signal text-muted"></i></span>
+                <select name="status" class="form-select border-start-0 shadow-none">
+                    <option value="">所有状态</option>
+                    <option value="0" {{ 'selected' if request.args.get('status') == '0' }}>未开始 (Pending)</option>
+                    <option value="1" {{ 'selected' if request.args.get('status') == '1' }}>进行中 (Active)</option>
+                    <option value="2" {{ 'selected' if request.args.get('status') == '2' }}>已结束 (Finished)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100 shadow-sm">
+                <i class="fas fa-filter me-1"></i> 立即筛选
+            </button>
+        </div>
+        <div class="col-md-1">
+            <a href="{{ url_for('list_exams') }}" class="btn btn-light w-100 border text-muted">重置</a>
+        </div>
+    </form>
+</div>
+
+<!-- 考试卡片列表区 -->
+<div class="row">
+    {% if exams %}
+        {% for item in exams %}
+        {% set exam = item[0] %}
+        {% set course_name = item[1] %}
+
+        {# 初始逻辑计算 #}
+        {# 1. 开关是否选中：仅状态0(未开始)默认开启 #}
+        {% set is_switch_checked = 'checked' if exam.status == 0 else '' %}
+        {# 2. 开关是否禁用：状态2(已结束)禁用开关 #}
+        {% set is_switch_disabled = 'disabled' if exam.status == 2 else '' %}
+        {# 3. 按钮是否禁用：如果开关未开启(状态1)或考试已结束(状态2)，则禁用 #}
+        {% set is_btn_disabled = (exam.status != 0) %}
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100 border-0 shadow-sm hover-shadow transition"
+                 style="border-left: 6px solid
+                 {% if exam.status == 0 %}#6366f1{% elif exam.status == 1 %}#22c55e{% else %}#94a3b8{% endif %};
+                 border-radius: 12px; transition: 0.3s;"
+                 data-exam-status="{{ exam.status }}"
+                 data-exam-id="{{ exam.id }}">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge rounded-pill mb-2 px-3 py-2
+                                {% if exam.status == 0 %}bg-primary-subtle text-primary
+                                {% elif exam.status == 1 %}bg-success-subtle text-success
+                                {% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                <i class="fas fa-circle me-1 small"></i>
+                                {{ '等待开始' if exam.status == 0 else ('考试进行中' if exam.status == 1 else '考试已结束') }}
+                            </span>
+                            <h5 class="fw-bold text-dark mb-1">{{ exam.title }}</h5>
+                            <p class="text-secondary small mb-0">
+                                <i class="fas fa-university me-1"></i> {{ course_name }}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <div class="h3 mb-0 fw-bold text-primary">{{ exam.duration }}</div>
+                            <div class="small text-uppercase text-muted fw-bold" style="font-size: 0.65rem; letter-spacing: 1px;">Minutes</div>
+                        </div>
+                    </div>
+
+                    <div class="row bg-light rounded-3 p-3 mb-4 g-0 border">
+                        <div class="col-7 border-end">
+                            <div class="small text-muted mb-1"><i class="far fa-calendar-alt me-1"></i> 开始时间</div>
+                            <div class="small fw-bold text-dark">{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}</div>
+                        </div>
+                        <div class="col-5 ps-3">
+                            <div class="small text-muted mb-1"><i class="fas fa-users me-1"></i> 授课范围</div>
+                            <div class="small fw-bold text-dark">多班级</div>
+                        </div>
+                    </div>
+
+                    <!-- 强制修改/编辑状态区域 -->
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <div class="d-flex align-items-center">
+                            {% if exam.status == 0 %}
+                                <!-- 未发布/未开始：仅显示文字状态，不显示开关 -->
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2" style="border-radius: 8px;">
+                                    <i class="fas fa-lock-open me-1"></i> 自由编辑模式
+                                </span>
+                                <small class="text-muted ms-2">此时修改不会影响任何考生</small>
+                            {% else %}
+                                <!-- 进行中或已结束：显示强制修改逻辑 -->
+                                <span class="small text-muted me-2">
+                                    <i class="fas {% if exam.status == 1 %}fa-lock text-warning{% else %}fa-archive text-secondary{% endif %} me-1"></i>
+                                    <span id="lockText{{ exam.id }}">
+                                        {{ '受限模式' if exam.status == 1 else '已归档' }}
+                                    </span>
+                                </span>
+
+                                {% if exam.status == 1 %}
+                                    <span class="small fw-bold text-dark">强制修改：</span>
+                                    <div class="form-check form-switch ms-2">
+                                        <input class="form-check-input exam-edit-switch" type="checkbox" id="editSwitch{{ exam.id }}"
+                                            data-exam-id="{{ exam.id }}">
+                                        <label class="form-check-label small text-muted" for="editSwitch{{ exam.id }}" id="switchLabel{{ exam.id }}">
+                                            关闭
+                                        </label>
+                                    </div>
+                                {% else %}
+                                    <span class="badge bg-light text-secondary border px-3 py-2" style="border-radius: 8px;">禁止修改</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮区 -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="small text-muted">
+                            <i class="fas fa-info-circle me-1"></i> ID: #{{ exam.id }}
+                        </div>
+                        <div class="btn-group">
+                            <a href="{{ url_for('exam_analysis', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary px-3">
+                                <i class="fas fa-chart-pie me-1"></i> 结果分析
+                            </a>
+                            <!-- 修改按钮 -->
+                            <a href="{{ url_for('edit_exam', exam_id=exam.id) }}"
+                               class="btn btn-sm btn-outline-secondary px-3 exam-edit-btn"
+                               id="editBtn{{ exam.id }}"
+                               {% if is_btn_disabled %}disabled="disabled"{% endif %}
+                               title="{% if exam.status == 2 %}考试已结束，无法修改{% elif exam.status == 1 %}考试进行中，需开启强制修改开关才能编辑{% else %}点击修改考试{% endif %}">
+                                <i class="fas fa-edit me-1"></i> 修改
+                            </a>
+                            <button class="btn btn-sm btn-outline-danger px-3" onclick="confirmDeleteExam({{ exam.id }})">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12 text-center py-5">
+            <div class="text-muted mb-3"><i class="fas fa-folder-open fa-4x opacity-25"></i></div>
+            <h4 class="text-muted">暂无符合条件的考试安排</h4>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+    }
+    .transition { transition: all 0.3s ease; }
+    .bg-primary-subtle { background-color: #eef2ff !important; }
+    .bg-success-subtle { background-color: #f0fdf4 !important; }
+    .bg-secondary-subtle { background-color: #f8fafc !important; }
+
+    /* 核心样式：当a标签有disabled属性时，禁止一切点击 */
+    .exam-edit-btn[disabled] {
+        background-color: #f1f5f9 !important;
+        border-color: #e2e8f0 !important;
+        color: #94a3b8 !important;
+        cursor: not-allowed !important;
+        pointer-events: none !important; /* 彻底拦截点击跳转 */
+        opacity: 0.7;
+    }
+
+    .exam-edit-btn:not([disabled]) {
+        pointer-events: auto !important;
+        cursor: pointer !important;
+    }
+
+    .form-switch .form-check-input {
+        cursor: pointer;
+    }
+    .form-switch .form-check-input[disabled] {
+        cursor: not-allowed;
+    }
+</style>
+
+<script>
+    // 删除确认
+    function confirmDeleteExam(examId) {
+        if(confirm('警告：删除这场考试将同时删除所有关联的答题记录、成绩等数据，且不可恢复！\n\n是否确定删除？')) {
+            window.location.href = `/exams/delete/${examId}`;
+        }
+    }
+
+     // 核心切换逻辑
+    function handleSwitchToggle(examId, isChecked) {
+        const editBtn = document.getElementById(`editBtn${examId}`);
+        const switchLabel = document.getElementById(`switchLabel${examId}`);
+        const examCard = document.querySelector(`[data-exam-id="${examId}"]`);
+        const status = parseInt(examCard.getAttribute('data-exam-status'));
+
+        // 状态 0 的考试不走这个逻辑（因为没开关），但为了安全做个判断
+        if (status === 0) return;
+
+        // 1. 如果考试正在进行(1)且准备开启开关，弹出严重警告
+        if (status === 1 && isChecked) {
+            const confirmMsg = "【警告：考试进行中】\n\n强制修改可能导致：\n1. 学生已交卷的评分失效\n2. 正在答题的学生数据冲突\n\n确定要强行开启吗？";
+            if (!confirm(confirmMsg)) {
+                document.getElementById(`editSwitch${examId}`).checked = false;
+                return;
+            }
+        }
+
+        // 2. 联动更新按钮状态
+        if (isChecked) {
+            editBtn.removeAttribute('disabled');
+            if(switchLabel) switchLabel.innerText = "开启";
+        } else {
+            editBtn.setAttribute('disabled', 'disabled');
+            if(switchLabel) switchLabel.innerText = "关闭";
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // 绑定开关事件
+        document.querySelectorAll('.exam-edit-switch').forEach(sw => {
+            sw.addEventListener('change', function() {
+                handleSwitchToggle(this.getAttribute('data-exam-id'), this.checked);
+            });
+        });
+
+        // 初始化：
+        document.querySelectorAll('.exam-edit-btn').forEach(btn => {
+            const examId = btn.id.replace('editBtn', '');
+            const examCard = document.querySelector(`[data-exam-id="${examId}"]`);
+            const status = parseInt(examCard.getAttribute('data-exam-status'));
+
+            if (status === 0) {
+                // 未发布的考试：按钮始终保持可用
+                btn.removeAttribute('disabled');
+            } else {
+                // 进行中或结束的考试：初始状态按钮禁用（除非开关是开着的）
+                const sw = document.getElementById(`editSwitch${examId}`);
+                if (!sw || !sw.checked) {
+                    btn.setAttribute('disabled', 'disabled');
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

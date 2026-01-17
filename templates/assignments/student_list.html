@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}我的作业 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard_student') }}">首页</a></li>
+            <li class="breadcrumb-item active">我的作业</li>
+        </ol>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show shadow-sm mb-4" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">我的作业</h2>
+    </div>
+
+    <!-- 筛选面板 -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-secondary">课程筛选</label>
+                    <select name="course_id" class="form-select form-select-sm" id="courseFilter">
+                        <option value="">全部课程</option>
+                        {% for course in courses %}
+                        <option value="{{ course.id }}" {% if course_id|string == course.id|string %}selected{% endif %}>
+                            {{ course.course_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-secondary">状态筛选</label>
+                    <select name="status" class="form-select form-select-sm" id="statusFilter">
+                        <option value="">全部状态</option>
+                        <option value="0" {% if status_filter =='0' %}selected{% endif %}>未开始</option>
+                        <option value="1" {% if status_filter =='1' %}selected{% endif %}>进行中</option>
+                        <option value="2" {% if status_filter =='2' %}selected{% endif %}>已截止</option>
+                        <option value="3" {% if status_filter =='3' %}selected{% endif %}>已提交</option>
+                        <option value="4" {% if status_filter =='4' %}selected{% endif %}>未提交</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-secondary d-block">&nbsp;</label>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                            <i class="fas fa-filter me-1"></i>筛选
+                        </button>
+                        <a href="{{ url_for('student_list_assignments') }}"
+                           class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-redo me-1"></i>重置
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 作业列表 -->
+    <div class="row">
+        {% for assignment in assignments %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 border-0 shadow-sm hover-shadow transition-all">
+                <div class="card-body">
+                    <!-- 状态标签 -->
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="badge bg-{{ 
+                            'secondary' if assignment.status == 0 
+                            else 'primary' if assignment.status == 1
+                            else 'danger' if assignment.status == 2
+                            else 'success'
+                        }}">
+                            {% if assignment.submission %}
+                                已提交
+                            {% else %}
+                                {{ ['未开始', '进行中', '已截止'][assignment.status] }}
+                            {% endif %}
+                        </span>
+                        {% if assignment.submission and assignment.submission.score is not none %}
+                        <span class="badge bg-info">
+                            已评分: {{ assignment.submission.score }}/100
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- 作业信息 -->
+                    <h5 class="card-title mb-3">{{ assignment.title }}</h5>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-book text-primary me-2"></i>
+                            <span class="small">{{ assignment.course.course_name }}</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-calendar-alt text-warning me-2"></i>
+                            <span class="small">截止: {{ assignment.deadline.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-users text-success me-2"></i>
+                            <span class="small">
+                                {{ assignment.submitted_count }}/{{ assignment.total_students }} 人已提交
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 进度条 -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>提交进度</span>
+                            <span>{{ assignment.submitted_count }}/{{ assignment.total_students }}</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ (assignment.submitted_count / assignment.total_students * 100) if assignment.total_students > 0 else 0 }}%">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 时间提示 -->
+                    {% if assignment.status == 1 and not assignment.submission %}
+                    <div class="alert alert-warning small p-2 mb-3">
+                        <i class="fas fa-clock me-1"></i>
+                        距离截止还剩 
+                        <span class="fw-bold">
+                            {% set remaining = (assignment.deadline - now).days %}
+                            {% if remaining > 0 %}
+                                {{ remaining }}天
+                            {% else %}
+                                不足1天
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <!-- 操作按钮 -->
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('student_assignment_detail', assignment_id=assignment.id) }}" 
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>查看详情
+                        </a>
+                        
+                        {% if assignment.status == 1 and not assignment.submission %}
+                        <a href="{{ url_for('student_submit_assignment', assignment_id=assignment.id) }}" 
+                           class="btn btn-primary btn-sm">
+                            <i class="fas fa-paper-plane me-1"></i>立即提交
+                        </a>
+                        {% elif assignment.submission %}
+                        <a href="{{ url_for('student_submission_detail', assignment_id=assignment.id) }}" 
+                           class="btn btn-success btn-sm">
+                            <i class="fas fa-check me-1"></i>查看提交
+                        </a>
+                        {% elif assignment.status == 0 %}
+                        <button class="btn btn-secondary btn-sm" disabled>
+                            <i class="fas fa-clock me-1"></i>未开始
+                        </button>
+                        {% elif assignment.status == 2 %}
+                        <button class="btn btn-danger btn-sm" disabled>
+                            <i class="fas fa-ban me-1"></i>已截止
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">暂无作业</h4>
+                <p class="text-muted">当前没有需要完成的作业</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 分页 -->
+    {% if total_pages > 1 %}
+    <nav aria-label="作业分页" class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('student_list_assignments', page=page-1, course_id=course_id, status=status_filter) }}">
+                    上一页
+                </a>
+            </li>
+            
+            {% for p in range(1, total_pages+1) %}
+                {% if p >= page-2 and p <= page+2 %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('student_list_assignments', page=p, course_id=course_id, status=status_filter) }}">
+                        {{ p }}
+                    </a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('student_list_assignments', page=page+1, course_id=course_id, status=status_filter) }}">
+                    下一页
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<style>
+.hover-shadow:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+    transition: all 0.3s ease;
+}
+.card {
+    transition: all 0.3s ease;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}题目列表 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 新增：Flash 消息提示区域（区分成功/失败） -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show mb-4 border-0 shadow-sm" style="border-radius: 10px;">
+                <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>{{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- 顶部状态栏 -->
+    <div class="glass-card mb-4 p-4 shadow-sm bg-white border-0" style="border-radius: 20px;">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1 small">
+                        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">首页</a></li>
+                        <li class="breadcrumb-item"><a href="/teacher/dashboard" class="text-decoration-none text-muted">课程题库</a></li>
+                        <li class="breadcrumb-item active">{{ q_type.type_name }}</li>
+                    </ol>
+                </nav>
+                <h3 class="fw-bold mb-0 text-dark">题库中心：{{ q_type.type_name }}</h3>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                <div class="btn-group shadow-sm" style="border-radius: 12px; overflow: hidden;">
+                    <a href="{{ url_for('edit_question', type_id=q_type.id) }}" class="btn btn-primary px-4 py-2">
+                        <i class="fas fa-plus me-2"></i>添加新题目
+                    </a>
+                    <a href="{{ url_for('batch_ops', type_id=q_type.id) }}" class="btn btn-white border px-4 py-2">
+                        <i class="fas fa-th-list me-2"></i>批量管理
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 过滤器与搜索 -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <form method="GET" class="row g-3">
+                <!-- 难度选择 -->
+                <div class="col-md-3">
+                    <select name="difficulty" class="form-select shadow-sm border-0 py-2 ps-4" style="border-radius: 12px;" onchange="this.form.submit()">
+                        <option value="">所有难度等级</option>
+                        <option value="1" {{ 'selected' if request.args.get('difficulty')=='1' }}>🟢 容易</option>
+                        <option value="2" {{ 'selected' if request.args.get('difficulty')=='2' }}>🟡 中等</option>
+                        <option value="3" {{ 'selected' if request.args.get('difficulty')=='3' }}>🔴 困难</option>
+                    </select>
+                </div>
+
+                <!-- 搜索组合框 -->
+                <div class="col-md-9">
+                    <div class="input-group shadow-sm" style="border-radius: 12px; overflow: hidden;">
+                        <!-- 搜索类型切换 -->
+                        <select name="search_type" class="form-select border-0 bg-light" style="max-width: 120px; font-size: 0.9rem;">
+                            <option value="content" {{ 'selected' if request.args.get('search_type')=='content' }}>题干内容</option>
+                            <option value="knowledge_point" {{ 'selected' if request.args.get('search_type')=='knowledge_point' }}>知识点</option>
+                        </select>
+
+                        <!-- 搜索关键词输入 -->
+                        <input type="text" name="keyword" class="form-control border-0 py-2"
+                               placeholder="请输入搜索关键词..."
+                               value="{{ request.args.get('keyword', '') }}">
+
+                                                <!-- 重置按钮 (如果有搜索关键词时显示) -->
+                        {% if request.args.get('keyword') or request.args.get('difficulty') %}
+                        <a href="{{ url_for('list_questions', type_id=q_type.id) }}" class="btn btn-white border-start">
+                            <i class="fas fa-times text-muted"></i>
+                        </a>
+                        {% endif %}
+
+                        <!-- 搜索按钮 -->
+                        <button class="btn btn-primary px-4" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 题目列表 -->
+    <div class="glass-card shadow-sm bg-white" style="border-radius: 20px; border: 1px solid #eee; overflow: hidden;">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4 py-3 text-secondary small">题目内容详情</th>
+                    <th class="py-3 text-secondary small">知识点</th>
+                    <th class="py-3 text-secondary small">难度系数</th>
+                    <th class="text-end pe-4 py-3 text-secondary small">管理操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for q in questions %}
+                <tr class="transition-all">
+                    <td class="ps-4 py-4">
+                        <div class="fw-bold text-dark text-truncate mb-1" style="max-width: 500px;">{{ q.content }}</div>
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle me-2" style="font-size: 0.7rem;">答案: {{ q.answer[:30] }}...</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-primary fw-normal py-2 px-3" style="border-radius: 8px;">
+                            <i class="fas fa-tag me-1 small"></i>{{ q.knowledge_point or '未分类' }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if q.difficulty == 1 %}
+                            <span class="badge bg-success py-2 px-3" style="border-radius: 20px;">容易</span>
+                        {% elif q.difficulty == 2 %}
+                            <span class="badge bg-warning text-dark py-2 px-3" style="border-radius: 20px;">中等</span>
+                        {% else %}
+                            <span class="badge bg-danger py-2 px-3" style="border-radius: 20px;">困难</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4">
+                        <a href="{{ url_for('edit_question', q_id=q.id) }}" class="btn btn-sm btn-outline-primary border-0 me-1" style="border-radius: 8px;">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <button class="btn btn-sm btn-outline-danger border-0" style="border-radius: 8px;"
+                                onclick="confirmDelete({{ q.id }})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+// 题目删除确认弹窗
+function confirmDelete(questionId) {
+    if (confirm('⚠️ 确定要删除这道题目吗？删除后无法恢复！')) {
+        // 跳转到后端删除接口
+        window.location.href = `/question/delete/${questionId}`;
+    }
+}
+</script>
+
+<style>
+    .bg-success-subtle { background-color: #f0fdf4 !important; color: #16a34a !important; }
+    .transition-all:hover { background-color: #f8f9fa; }
+</style>
+{% endblock %}

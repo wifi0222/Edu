@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block title %}作业详情 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard_student') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_list_assignments') }}">我的作业</a></li>
+            <li class="breadcrumb-item active">{{ assignment.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- 左侧：作业详情 -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div>
+                            <h2 class="mb-2">{{ assignment.title }}</h2>
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <span class="badge bg-primary">
+                                    {{ assignment.course.course_name }}
+                                </span>
+                                <span class="badge bg-{{ 
+                                    'secondary' if assignment.status == 0 
+                                    else 'primary' if assignment.status == 1 
+                                    else 'danger' 
+                                }}">
+                                    {{ ['未开始', '进行中', '已截止'][assignment.status] }}
+                                </span>
+                                {% if submission %}
+                                <span class="badge bg-success">已提交</span>
+                                {% if submission.score is not none %}
+                                <span class="badge bg-info">已评分: {{ submission.score }}/100</span>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted mb-1">截止时间</div>
+                            <div class="fw-bold {% if assignment.status == 2 %}text-danger{% elif remaining_days <= 1 %}text-warning{% endif %}">
+                                {{ assignment.deadline.strftime('%Y-%m-%d %H:%M') }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-file-alt me-2"></i>作业要求</h5>
+                        <div class="border rounded p-4 bg-light">
+                            {{ assignment.requirements|safe if assignment.requirements else '无具体要求' }}
+                        </div>
+                    </div>
+
+                    <!-- 教师附件 -->
+                    {% if assignment.attachment_url %}
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-paperclip me-2"></i>教师附件</h5>
+                        <div class="d-flex align-items-center p-3 border rounded">
+                            <i class="fas fa-file-pdf text-danger fa-2x me-3"></i>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ assignment.attachment_url.split('/')[-1] }}</h6>
+                                <p class="text-muted small mb-0">教师提供的参考资料</p>
+                            </div>
+                            <a href="{{ assignment.attachment_url }}" 
+                               class="btn btn-outline-primary" target="_blank">
+                                <i class="fas fa-download me-1"></i>下载
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- 学生提交的内容 -->
+                    {% if submission %}
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-upload me-2"></i>我的提交</h5>
+                        
+                        <div class="border rounded p-4 mb-3">
+                            <div class="mb-3">
+                                <h6 class="fw-bold text-secondary">文本内容</h6>
+                                <div class="border rounded p-3 bg-white">
+                                    {% if submission.content %}
+                                        {{ submission.content|nl2br|safe }}
+                                    {% else %}
+                                        <p class="text-muted">未填写文本内容</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% if submission.attachment_url %}
+                            <div>
+                                <h6 class="fw-bold text-secondary">提交的附件</h6>
+                                <div class="d-flex align-items-center p-3 border rounded">
+                                    <i class="fas fa-file-alt text-primary fa-2x me-3"></i>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">{{ submission.attachment_url.split('/')[-1] }}</h6>
+                                        <p class="text-muted small mb-0">
+                                            提交时间: {{ submission.submit_time.strftime('%Y-%m-%d %H:%M') }}
+                                        </p>
+                                    </div>
+                                    <a href="{{ submission.attachment_url }}" 
+                                       class="btn btn-outline-primary me-2">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- 教师批改 -->
+                        {% if submission.score is not none %}
+                        <div class="border rounded p-4 bg-light">
+                            <h6 class="fw-bold text-secondary mb-3">教师批改</h6>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="p-3 border rounded bg-white">
+                                        <div class="text-center">
+                                            <div class="display-4 fw-bold text-{{ 
+                                                'danger' if submission.score < 60 
+                                                else 'warning' if submission.score < 80 
+                                                else 'success' 
+                                            }}">
+                                                {{ submission.score }}
+                                            </div>
+                                            <div class="text-muted">得分</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 border rounded bg-white">
+                                        <h6 class="fw-bold text-secondary mb-2">评语</h6>
+                                        {% if submission.comment %}
+                                        <p class="mb-0">{{ submission.comment }}</p>
+                                        {% else %}
+                                        <p class="text-muted">暂无评语</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：操作面板 -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-4">作业信息</h5>
+                    
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-secondary">截止时间</span>
+                            <span class="fw-bold {% if assignment.status == 2 %}text-danger{% elif remaining_days <= 1 %}text-warning{% endif %}">
+                                {{ assignment.deadline.strftime('%Y-%m-%d %H:%M') }}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-secondary">剩余时间</span>
+                            <span class="fw-bold text-{{ 
+                                'success' if remaining_days > 1 
+                                else 'warning' if remaining_days > 0 
+                                else 'danger' 
+                            }}">
+                                {% if remaining_days > 0 %}
+                                    {{ remaining_days }}天{{ remaining_hours }}小时
+                                {% else %}
+                                    不足{{ remaining_hours }}小时
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-secondary">已提交人数</span>
+                            <span class="fw-bold">{{ assignment.submitted_count }}/{{ assignment.total_students }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-secondary mb-2">提交进度</h6>
+                        <div class="progress mb-2" style="height: 8px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ (assignment.submitted_count / assignment.total_students * 100) if assignment.total_students > 0 else 0 }}%">
+                            </div>
+                        </div>
+                        <div class="text-center small text-muted">
+                            {{ assignment.submitted_count }}/{{ assignment.total_students }} 人已提交
+                        </div>
+                    </div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="d-grid gap-2">
+                        {% if assignment.status == 1 %}
+                            {% if submission %}
+                            <a href="{{ url_for('student_submit_assignment', assignment_id=assignment.id) }}" 
+                               class="btn btn-warning">
+                                <i class="fas fa-edit me-1"></i>修改提交
+                            </a>
+                            <a href="{{ url_for('student_submission_detail', assignment_id=assignment.id) }}" 
+                               class="btn btn-outline-primary">
+                                <i class="fas fa-eye me-1"></i>查看提交详情
+                            </a>
+                            {% else %}
+                            <a href="{{ url_for('student_submit_assignment', assignment_id=assignment.id) }}" 
+                               class="btn btn-primary">
+                                <i class="fas fa-paper-plane me-1"></i>立即提交
+                            </a>
+                            {% endif %}
+                        {% elif assignment.status == 0 %}
+                        <button class="btn btn-secondary" disabled>
+                            <i class="fas fa-clock me-1"></i>作业未开始
+                        </button>
+                        {% else %}
+                        <button class="btn btn-danger" disabled>
+                            <i class="fas fa-ban me-1"></i>作业已截止
+                        </button>
+                        {% endif %}
+                        
+                        <a href="{{ url_for('student_list_assignments') }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>返回列表
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 教师信息 -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">教师信息</h5>
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" 
+                             style="width: 50px; height: 50px;">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-1">{{ assignment.teacher.username }}</h6>
+                            <p class="text-muted small mb-0">{{ assignment.teacher.department }}</p>
+                            <p class="text-muted small mb-0">{{ assignment.teacher.email }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 更新后的 student_detail.html AI 模块 -->
+<!-- 引入 marked -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<!-- 悬浮按钮 -->
+<div onclick="toggleChat()" class="position-fixed bottom-0 end-0 m-4 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow-lg hover-scale"
+     style="width: 60px; height: 60px; z-index: 1050; cursor: pointer;">
+    <i class="fas fa-robot fa-lg"></i>
+</div>
+
+<!-- 聊天窗口 -->
+<div id="ai-chat-window" class="d-none position-fixed bottom-0 end-0 m-4 bg-white rounded shadow-lg d-flex flex-column"
+     style="width: 400px; height: 600px; z-index: 1060; border: 1px solid #dee2e6; bottom: 80px !important;">
+
+    <!-- 顶部 -->
+    <div class="bg-primary p-3 text-white d-flex justify-content-between align-items-center rounded-top">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-brain me-2"></i>
+            <h6 class="mb-0 fw-bold">AI 助教</h6>
+        </div>
+        <div>
+            <!-- 【新增】清空记录按钮 -->
+            <button class="btn btn-sm btn-link text-white me-2" onclick="clearHistory()" title="清空聊天记录">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+            <button type="button" class="btn-close btn-close-white" onclick="toggleChat()"></button>
+        </div>
+    </div>
+
+    <!-- 消息区 -->
+    <div id="chat-messages" class="flex-grow-1 p-3 overflow-auto bg-light">
+        <!-- 动态填充 -->
+    </div>
+
+    <!-- 输入区 -->
+    <div class="p-3 bg-white border-top rounded-bottom">
+        <div class="input-group">
+            <input type="text" id="chat-input" class="form-control" placeholder="输入你的问题..." autocomplete="off">
+            <button class="btn btn-primary" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-scale:hover { transform: scale(1.1); transition: 0.2s; }
+    .message-user { align-self: flex-end; background: #0d6efd; color: white; border-radius: 12px 12px 0 12px; }
+    .message-ai { align-self: flex-start; background: white; color: #333; border-radius: 12px 12px 12px 0; border: 1px solid #dee2e6; }
+    .thinking-box { font-size: 12px; color: #666; background: #f0f2f5; padding: 8px; border-left: 3px solid #ccc; margin-bottom: 5px; display:none;}
+    #chat-messages p { margin-bottom: 0.5rem; }
+</style>
+
+<script>
+let sessionId = null;
+const assignmentId = {{ assignment.id }};
+
+function toggleChat() {
+    const el = document.getElementById('ai-chat-window');
+    el.classList.toggle('d-none');
+    // 如果窗口显示且没有session，或者想刷新，可以调用初始化
+    if(!el.classList.contains('d-none')) {
+        initSession();
+    }
+}
+
+// 1. 初始化会话并加载历史
+async function initSession() {
+    try {
+        const res = await fetch('/api/ai/session/init', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ assignmentId: assignmentId })
+        });
+        const data = await res.json();
+
+        if(data.success) {
+            sessionId = data.session_id;
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = ''; // 先清空，防止重复追加
+
+            // 渲染默认欢迎语
+            appendMsg('ai', '你好！我是你的作业助手。历史记录已加载。');
+
+            // 渲染数据库里的历史记录
+            if (data.history && data.history.length > 0) {
+                data.history.forEach(msg => {
+                    appendMsg(msg.sender_role, msg.content);
+                });
+            }
+        }
+    } catch(e) { console.error(e); }
+}
+
+// 2. 清空历史记录
+async function clearHistory() {
+    if(!sessionId) return; // 如果已经没有会话了，直接返回
+    if(!confirm('确定要清空当前对话记录吗？这将删除整个会话历史。')) return;
+
+    try {
+        const res = await fetch('/api/ai/session/clear', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ session_id: sessionId })
+        });
+
+        if((await res.json()).success) {
+            document.getElementById('chat-messages').innerHTML = '';
+            appendMsg('ai', '记录已清空，你可以开始新的提问。');
+
+            // 【关键修改】后端删除了会话，前端也要置空 sessionId
+            sessionId = null;
+        }
+    } catch(e) { alert('清空失败'); }
+}
+
+    // 3. 通用渲染消息函数
+    function appendMsg(role, text, reasoning = null) { // 增加 reasoning 参数
+        const container = document.getElementById('chat-messages');
+        const div = document.createElement('div');
+        div.className = `d-flex flex-column align-items-${role === 'user' ? 'end' : 'start'} mb-3`;
+
+        let html = "";
+
+        // 如果有保存的思考过程，且角色是 AI，先渲染思考框
+        if (role === 'ai' && reasoning) {
+            html += `
+            <div class="thinking-box mb-1" style="display:block; max-width:85%;">
+                <div class="small text-muted mb-1"><i class="fas fa-check-circle me-1"></i>已深度思考</div>
+                <div class="text-muted small text-break border-start ps-2" style="font-size:0.85rem;">${reasoning}</div>
+            </div>`;
+        }
+
+        // 渲染正式内容
+        const contentBody = role === 'ai' ? marked.parse(text) : text;
+        html += `<div class="p-3 shadow-sm ${role === 'user' ? 'message-user' : 'message-ai'}" style="max-width:85%">${contentBody}</div>`;
+
+        div.innerHTML = html;
+        container.appendChild(div);
+    }
+
+    // 在 initSession 的回调里：
+    data.history.forEach(msg => {
+        appendMsg(msg.sender_role, msg.content, msg.reasoning); // 传入 reasoning
+    });
+// 4. 发送消息逻辑 (流式)
+async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if(!text) return;
+
+    // 【关键修改】如果当前没有 sessionId (比如刚清空过)，先初始化创建一个新的
+    if (!sessionId) {
+        await initSession();
+        // 如果 initSession 失败（例如网络问题），阻止发送
+        if (!sessionId) {
+             appendMsg('ai', '<span class="text-danger">无法创建新会话，请刷新页面重试。</span>');
+             return;
+        }
+    }
+
+    appendMsg('user', text);
+    input.value = '';
+
+    // AI 回复容器
+    const container = document.getElementById('chat-messages');
+    const wrapper = document.createElement('div');
+    wrapper.className = "d-flex flex-column align-items-start mb-3";
+
+    const thinkBox = document.createElement('div');
+    thinkBox.className = "thinking-box";
+    thinkBox.innerHTML = `<div><i class="fas fa-spinner fa-spin me-1"></i>AI 思考中...</div><div class="content mt-1 text-break"></div>`;
+
+    const replyBox = document.createElement('div');
+    replyBox.className = "p-3 shadow-sm message-ai mt-1";
+    replyBox.style.maxWidth = "85%";
+    replyBox.innerHTML = '<span class="text-muted">...</span>';
+
+    wrapper.appendChild(thinkBox);
+    wrapper.appendChild(replyBox);
+    container.appendChild(wrapper);
+    container.scrollTop = container.scrollHeight;
+
+    let fullContent = "";
+    let fullThink = "";
+    let firstContent = true;
+
+    try {
+        const res = await fetch('/api/ai/chat_stream', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ session_id: sessionId, content: text })
+        });
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+
+        while(true) {
+            const {done, value} = await reader.read();
+            if(done) break;
+            const chunk = decoder.decode(value);
+            const lines = chunk.split('\n\n');
+
+            for(const line of lines) {
+                if(line.startsWith('data: ')) {
+                    const json = JSON.parse(line.substring(6));
+                    if(json.type === 'thinking') {
+                        thinkBox.style.display = 'block';
+                        fullThink += json.text;
+                        thinkBox.querySelector('.content').innerText = fullThink;
+                    } else if(json.type === 'content') {
+                        if(firstContent) {
+                            replyBox.innerHTML = "";
+                            thinkBox.querySelector('div').innerHTML = `<i class="fas fa-check me-1 text-success"></i>思考完成`;
+                            firstContent = false;
+                        }
+                        fullContent += json.text;
+                        replyBox.innerHTML = marked.parse(fullContent);
+                    }
+                    container.scrollTop = container.scrollHeight;
+                }
+            }
+        }
+    } catch(e) {
+        replyBox.innerHTML = `<span class="text-danger">网络错误</span>`;
+    }
+}
+</script>
+{% endblock %}

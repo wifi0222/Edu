@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">首页</a></li>
+    <li class="breadcrumb-item"><a href="/courses">课程管理</a></li>
+    <li class="breadcrumb-item active">
+        {% if course %}编辑课程{% else %}创建课程{% endif %}
+    </li>
+  </ol>
+</nav>
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{% if course %}编辑课程{% else %}创建新课程{% endif %}</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" id="courseForm">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">课程名称 *</label>
+                    <input type="text" class="form-control" name="course_name"
+                           value="{{ course.course_name if course else '' }}" required>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">学分</label>
+                    <input type="number" step="0.5" class="form-control" name="credits"
+                           value="{{ course.credits if course else '0.0' }}">
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">课程状态</label>
+                    <select class="form-select" name="status">
+                        <option value="0" {% if course and course.status == 0 %}selected{% endif %}>未开始</option>
+                        <option value="1" {% if course and course.status == 1 %}selected{% endif %}>进行中</option>
+                        <option value="2" {% if course and course.status == 2 %}selected{% endif %}>已结束</option>
+                        <option value="3" {% if course and course.status == 3 %}selected{% endif %}>下架</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">课程介绍（富文本）</label>
+                <textarea class="form-control" name="description" id="descriptionEditor">
+                    {{ course.description if course else '' }}
+                </textarea>
+                <small class="text-muted">支持插入图片、文字样式、表格等</small>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">课程大纲（文本）</label>
+                <textarea class="form-control" name="syllabus" rows="5">{{ course.syllabus if course else '' }}</textarea>
+                <small class="text-muted">建议包含课程目标、教学内容、考核方式等</small>
+            </div>
+
+            <!-- 关联班级部分 -->
+            <div class="mb-4">
+                <label class="form-label">关联授课班级</label>
+                <div class="border rounded p-3 bg-light">
+                    {% if all_classes %}
+                    <div class="row">
+                        {% for class in all_classes %}
+                        <div class="col-md-4 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox"
+                                       name="class_ids" value="{{ class.id }}"
+                                       id="class_{{ class.id }}"
+                                       {% if class.id in selected_classes %}checked{% endif %}>
+                                <label class="form-check-label" for="class_{{ class.id }}">
+                                    {{ class.class_name }}
+                                    {% if class.major or class.grade %}
+                                    <small class="text-muted d-block">
+                                        {% if class.major %}{{ class.major }}{% endif %}
+                                        {% if class.grade %}{{ class.grade }}{% endif %}
+                                    </small>
+                                    {% endif %}
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">暂无班级，请联系管理员创建班级</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('list_courses') }}" class="btn btn-secondary">取消</a>
+                <div>
+                    {% if course %}
+                    <button type="button" class="btn btn-danger me-2"
+                            onclick="if(confirm('确定删除吗？')){ window.location.href='{{ url_for('delete_course', course_id=course.id) }}'; }">
+                        删除
+                    </button>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary">
+                        {% if course %}保存修改{% else %}创建课程{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- 引入 Summernote -->
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+<!-- 中文语言包 -->
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-zh-CN.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    // 初始化 Summernote 编辑器
+    $('#descriptionEditor').summernote({
+        height: 300,
+        lang: 'zh-CN',
+        dialogsInBody: true,
+        placeholder: '请输入课程介绍...',
+
+        // 工具栏配置
+        toolbar: [
+            ['style', ['style', 'bold', 'italic', 'underline', 'clear']],
+            ['font', ['strikethrough', 'superscript', 'subscript']],
+            ['fontsize', ['fontsize']],
+            ['color', ['color']],
+            ['para', ['ul', 'ol', 'paragraph']],
+            ['height', ['height']],
+            ['insert', ['link', 'picture', 'video', 'table', 'hr']],
+            ['view', ['fullscreen', 'codeview', 'help']]
+        ],
+
+        // 字体设置
+        fontNames: [
+            'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New',
+            'Helvetica Neue', 'Helvetica', 'Impact', 'Lucida Grande',
+            'Tahoma', 'Times New Roman', 'Verdana',
+            '微软雅黑', '宋体', '黑体', '楷体', '仿宋'
+        ],
+
+        // 字体大小
+        fontSizeUnits: ['px', 'pt'],
+        fontSizes: ['8', '9', '10', '11', '12', '14', '16', '18', '24', '36', '48'],
+
+        // 图片上传
+        callbacks: {
+            onImageUpload: function(files) {
+                uploadImage(files[0]);
+            }
+        }
+    });
+
+    // 图片上传函数
+    function uploadImage(file) {
+        var formData = new FormData();
+        formData.append('file', file);
+
+        $.ajax({
+            url: '/upload',
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.location) {
+                    // 插入图片到编辑器
+                    $('#descriptionEditor').summernote('insertImage', response.location);
+                } else {
+                    alert('上传失败: ' + (response.error || '未知错误'));
+                }
+            },
+            error: function(xhr) {
+                let errorMsg = '上传失败';
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    errorMsg += ': ' + response.error;
+                } catch (e) {
+                    errorMsg += ': 服务器错误';
+                }
+                alert(errorMsg);
+            }
+        });
+    }
+
+    // 表单提交验证
+    $('#courseForm').on('submit', function(e) {
+        // 验证课程名称
+        const courseName = $('input[name="course_name"]').val().trim();
+        if (!courseName) {
+            e.preventDefault();
+            alert('请输入课程名称');
+            return false;
+        }
+
+        return true;
+    });
+});
+</script>
+
+<style>
+/* Summernote 编辑器样式调整 */
+.note-editor.note-frame {
+    border: 1px solid #dee2e6 !important;
+    border-radius: 4px !important;
+}
+
+.note-editor.note-frame .note-toolbar {
+    background-color: #f8f9fa !important;
+    border-bottom: 1px solid #dee2e6 !important;
+}
+
+.note-editor.note-frame .note-editable {
+    padding: 15px !important;
+    min-height: 200px !important;
+}
+</style>
+{% endblock %}

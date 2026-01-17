@@ -1,0 +1,212 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ class_item.class_name }} - 班级详情{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 头部信息 -->
+    <div class="d-flex justify-content-between align-items-end mb-5 fade-in-up">
+        <div>
+            <div class="text-uppercase text-muted small fw-bold mb-1 ls-1">Class Detail</div>
+            <h1 class="display-5 fw-bold text-dark mb-2">{{ class_item.class_name }}</h1>
+            <div class="d-flex gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 px-3 py-2 rounded-pill">
+                    <i class="fas fa-graduation-cap me-1"></i> {{ class_item.grade }}
+                </span>
+                <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-10 px-3 py-2 rounded-pill">
+                    <i class="fas fa-book-reader me-1"></i> {{ class_item.major }}
+                </span>
+            </div>
+        </div>
+        <a href="{{ url_for('class_list') }}" class="btn btn-white text-secondary shadow-sm rounded-pill px-4">
+            <i class="fas fa-arrow-left me-2"></i> 返回列表
+        </a>
+    </div>
+
+    <!-- 统计卡片行 -->
+    <div class="row g-4 mb-5 fade-in-up" style="animation-delay: 0.1s;">
+        <!-- 学生数 -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body d-flex align-items-center p-4">
+                    <div class="flex-shrink-0 bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="fas fa-user-graduate fa-2x"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted text-uppercase small mb-1">学生总数</h6>
+                        <h2 class="mb-0 fw-bold text-dark">{{ student_count }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 课程数 -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body d-flex align-items-center p-4">
+                    <div class="flex-shrink-0 bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="fas fa-book-open fa-2x"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted text-uppercase small mb-1">关联课程</h6>
+                        <h2 class="mb-0 fw-bold text-dark">{{ course_count }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 创建时间 -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body d-flex align-items-center p-4">
+                    <div class="flex-shrink-0 bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="fas fa-calendar-day fa-2x"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted text-uppercase small mb-1">创建日期</h6>
+                        <h5 class="mb-0 fw-bold text-dark">{{ class_item.create_time.strftime('%Y-%m-%d') if class_item.create_time else '未知' }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 班主任 -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body d-flex align-items-center p-4">
+                    <div class="flex-shrink-0 bg-info bg-opacity-10 text-info rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="fas fa-chalkboard-teacher fa-2x"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted text-uppercase small mb-1">班主任</h6>
+                        <h5 class="mb-0 fw-bold text-dark">{{ head_teacher.username if head_teacher else '未分配' }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区：左右分栏 -->
+    <div class="row g-4 fade-in-up" style="animation-delay: 0.2s;">
+        <!-- 左侧：学生名单预览 -->
+        <div class="col-lg-8">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold text-primary"><i class="fas fa-users me-2"></i>学生名单</h5>
+                    <div class="d-flex gap-2">
+                         <a href="{{ url_for('export_students', class_id=class_item.id) }}" class="btn btn-light btn-sm text-muted" title="导出">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        <a href="{{ url_for('manage_students', class_id=class_item.id) }}" class="btn btn-primary btn-sm rounded-pill px-3">
+                            管理学生 <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if students %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light bg-opacity-50 text-muted small">
+                                <tr>
+                                    <th class="ps-4">学号</th>
+                                    <th>姓名</th>
+                                    <th>邮箱</th>
+                                    <th class="text-end pe-4">状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students[:8] %}
+                                <tr>
+                                    <td class="ps-4 font-monospace text-muted">{{ student.id }}</td>
+                                    <td class="fw-bold text-dark">{{ student.username }}</td>
+                                    <td class="text-muted small">{{ student.email }}</td>
+                                    <td class="text-end pe-4">
+                                        {% if student.status == 1 %}
+                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill">正常</span>
+                                        {% else %}
+                                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill">禁用</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if students|length > 8 %}
+                    <div class="text-center py-3 border-top">
+                        <a href="{{ url_for('manage_students', class_id=class_item.id) }}" class="text-decoration-none small text-muted">
+                            查看全部 {{ student_count }} 名学生
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-3 text-muted opacity-25"><i class="fas fa-user-slash fa-4x"></i></div>
+                        <h6 class="text-muted">暂无学生数据</h6>
+                        <a href="{{ url_for('manage_students', class_id=class_item.id) }}" class="btn btn-outline-primary btn-sm mt-2">
+                            立即添加
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：侧边信息与课程 -->
+        <div class="col-lg-4">
+            <!-- 快捷操作 -->
+            <div class="card border-0 shadow-sm mb-4 bg-gradient-primary text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-cog me-2"></i>管理操作</h5>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('edit_class', class_id=class_item.id) }}" class="btn btn-light text-primary fw-bold">
+                            <i class="fas fa-edit me-2"></i> 编辑班级信息
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 关联课程 -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-bottom py-3">
+                    <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-book me-2 text-warning"></i>关联课程</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if courses %}
+                    <div class="list-group list-group-flush">
+                        {% for course in courses %}
+                        <div class="list-group-item px-4 py-3 border-bottom-0 d-flex justify-content-between align-items-center hover-bg-light">
+                            <div>
+                                <h6 class="mb-1 fw-bold text-dark">{{ course.course_name }}</h6>
+                                <small class="text-muted"><i class="fas fa-clock me-1"></i>{{ course.credits }} 学分</small>
+                            </div>
+                            <div>
+                                {% if course.status == 0 %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary">未开始</span>
+                                {% elif course.status == 1 %}
+                                <span class="badge bg-success bg-opacity-10 text-success">进行中</span>
+                                {% else %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger">已结束</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <p class="mb-2">暂无关联课程</p>
+                        <a href="#" class="btn btn-sm btn-link">去排课</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .ls-1 { letter-spacing: 1px; }
+    .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .hover-lift:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }
+    .fade-in-up { animation: fadeInUp 0.6s ease-out forwards; opacity: 0; transform: translateY(20px); }
+    @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}s

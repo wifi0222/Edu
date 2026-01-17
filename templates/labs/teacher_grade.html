@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}实验批改 - {{ lab.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('list_labs') }}">实验管理</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('lab_detail', lab_id=lab.id) }}">{{ lab.title }}</a></li>
+            <li class="breadcrumb-item active">批改实验</li>
+        </ol>
+    </nav>
+
+    <!-- 实验要求快速查看 -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 15px;">
+         <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                  <h6 class="fw-bold mb-0"><i class="fas fa-clipboard-check me-2"></i>实验要求</h6>
+                  <div class="text-end">
+                      <div class="small text-danger fw-bold">
+                          <i class="far fa-clock me-1"></i> 截止时间：{{ lab.deadline.strftime('%Y-%m-%d %H:%M') }}
+                      </div>
+                  </div>
+              </div>
+
+              <!-- 实验要求 -->
+              <div class="mb-3">
+                  <label class="form-label fw-bold small text-secondary mb-2">实验要求</label>
+                  <div class="p-2 bg-light rounded small" style="max-height: 100px; overflow-y: auto;">
+                      {{ lab.requirements[:300] if lab.requirements else '暂无要求' }}{% if lab.requirements and lab.requirements|length > 300 %}...{% endif %}
+                  </div>
+              </div>
+
+              <!-- 操作步骤 -->
+              {% if lab.steps %}
+              <div class="mb-3">
+                  <label class="form-label fw-bold small text-secondary mb-2">操作步骤</label>
+                  <div class="p-2 bg-light rounded small" style="max-height: 100px; overflow-y: auto;">
+                      {{ lab.steps[:300] }}{% if lab.steps|length > 300 %}...{% endif %}
+                  </div>
+              </div>
+              {% endif %}
+
+              <!-- 代码模板 -->
+              {% if lab.template_code %}
+              <div class="mb-3">
+                  <label class="form-label fw-bold small text-secondary mb-2">代码模板</label>
+                  <div class="p-2 bg-dark text-light rounded small" style="font-family: 'Consolas', 'Monaco', monospace; max-height: 100px; overflow-y: auto;">
+                      <pre class="mb-0" style="white-space: pre-wrap;"><code>{{ lab.template_code[:200] }}{% if lab.template_code|length > 200 %}...{% endif %}</code></pre>
+                  </div>
+              </div>
+              {% endif %}
+
+              <!-- 实验附件 -->
+              {% if lab.attachment_url %}
+              <div class="mb-3">
+                  <label class="form-label fw-bold small text-secondary mb-2">实验附件</label>
+                  <div>
+                      <a href="{{ lab.attachment_url }}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                          <i class="fas fa-download me-1"></i> 下载实验资料
+                      </a>
+                  </div>
+              </div>
+              {% endif %}
+         </div>
+    </div>
+
+    <div class="row">
+        <!-- 左侧：学生提交内容 -->
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm mb-4" style="border-radius: 15px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1">学生实验提交</h5>
+                            <p class="text-muted mb-0">
+                                <i class="fas fa-user-graduate me-1"></i> {{ student.username }} ({{ student.id }})
+                                {% if lab.class_info %}
+                                <span class="ms-2">
+                                    <i class="fas fa-users me-1"></i> {{ lab.class_info.class_name }}
+                                </span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <div class="h4 mb-0 fw-bold
+                                {% if submission and submission.score is not none %}
+                                    {% if submission.score == -1 %}
+                                        text-secondary
+                                    {% elif submission.score >= 60 %}
+                                        text-success
+                                    {% else %}
+                                        text-danger
+                                    {% endif %}
+                                {% else %}
+                                    text-secondary
+                                {% endif %}">
+                                {% if submission and submission.score is not none %}
+                                    {% if submission.score == -1 %}
+                                        尚未批改
+                                    {% else %}
+                                        {{ submission.score }}
+                                    {% endif %}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </div>
+                            <div class="small text-muted">当前得分</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-secondary mb-2">提交时间</label>
+                        <div class="p-3 bg-light rounded">
+                            {{ submission.submit_time.strftime('%Y-%m-%d %H:%M') if submission and submission.submit_time else '未提交' }}
+                        </div>
+                    </div>
+
+                    {% if submission and submission.code %}
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-secondary mb-2">提交代码</label>
+                        <div class="p-3 bg-dark text-light rounded" style="font-family: 'Consolas', 'Monaco', monospace; font-size: 0.9rem; overflow-x: auto;">
+                            <pre><code>{{ submission.code }}</code></pre>
+                        </div>
+                        <div class="mt-2 text-muted small">
+                            代码行数：{{ submission.code.count('\n') + 1 }}行
+                            {% if lab.language %}
+                            <span class="ms-2">
+                                <i class="fas fa-code me-1"></i> {{ lab.language }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if submission and submission.attachment_url %}
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-secondary mb-2">学生附件</label>
+                        <div>
+                            <a href="{{ submission.attachment_url }}" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-download me-1"></i> 下载学生附件
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：批改面板 -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm sticky-top" style="border-radius: 15px; top: 20px;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-4 text-primary"><i class="fas fa-edit me-2"></i>批改面板</h5>
+
+                    <form method="POST">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-secondary mb-2">评分 (0-100分)</label>
+                            <div class="d-flex align-items-center">
+                                <input type="range" class="form-range me-3" id="score_range"
+                                       min="0" max="100" step="1"
+                                       value="{{ submission.score if submission and submission.score else 0 }}">
+                                <input type="number" class="form-control text-center" id="score_input"
+                                       name="score" style="width: 80px;"
+                                       value="{{ submission.score if submission and submission.score else 0 }}"
+                                       min="0" max="100" required>
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge bg-light text-dark border" id="badge_fail">不及格</span>
+                                <span class="badge bg-light text-dark border" id="badge_good">良好</span>
+                                <span class="badge bg-light text-dark border" id="badge_excellent">优秀</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-secondary mb-2">教师评语</label>
+                            <textarea name="comment" class="form-control" rows="6"
+                                      placeholder="请给出具体的评价和改进建议..."
+                                      >{{ submission.comment if submission and submission.comment else '' }}</textarea>
+                        </div>
+
+                        <div class="alert alert-info border-0 small">
+                            <i class="fas fa-info-circle me-1"></i>
+                            批改完成后，学生将能看到自己的得分和评语。
+                        </div>
+
+                        <div class="text-end mt-4">
+                            <a href="{{ url_for('lab_detail', lab_id=lab.id) }}"
+                               class="btn btn-light me-2 px-4">返回</a>
+                            <button type="submit" class="btn btn-primary px-5 py-2 fw-bold shadow-sm">
+                                <i class="fas fa-save me-1"></i> 保存批改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+/* 全局自定义 range 滑块样式 */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: #e9ecef; /* 未选中部分的背景色（浅灰色） */
+  outline: none;
+}
+
+/* 自定义滑块的拖动轨道（已选中部分）- webkit 内核（Chrome/Safari） */
+input[type="range"]::-webkit-slider-runnable-track {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #0d6efd 0%, #0d6efd var(--value), #e9ecef var(--value), #e9ecef 100%);
+}
+
+/* 自定义滑块的圆形按钮 */
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0d6efd; /* 滑块按钮的蓝色（和 Bootstrap 主色一致） */
+  cursor: pointer;
+  margin-top: -6px; /* 调整按钮垂直居中 */
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Firefox 浏览器兼容 */
+input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #e9ecef;
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: #0d6efd; /* Firefox 中已选中部分的蓝色 */
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0d6efd;
+  cursor: pointer;
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+</style>
+<script>
+// 滑块与输入框联动
+const range = document.getElementById('score_range');
+const input = document.getElementById('score_input');
+const badgeFail = document.getElementById('badge_fail');
+const badgeGood = document.getElementById('badge_good');
+const badgeExcellent = document.getElementById('badge_excellent');
+
+function updateScore(value) {
+    const score = parseInt(value);
+    range.value = score;
+    input.value = score;
+
+    // 新增：设置 CSS 变量，计算滑块已选中的百分比（关键）
+    range.style.setProperty('--value', `${score}%`);
+
+    // 重置所有徽章样式
+    [badgeFail, badgeGood, badgeExcellent].forEach(badge => {
+        badge.className = 'badge bg-light text-dark border';
+    });
+
+    // 根据分数设置徽章样式
+    if (score < 60) {
+        badgeFail.className = 'badge bg-danger text-white';
+    } else if (score < 80) {
+        badgeGood.className = 'badge bg-warning text-dark';
+    } else {
+        badgeExcellent.className = 'badge bg-success text-white';
+    }
+}
+range.addEventListener('input', () => updateScore(range.value));
+input.addEventListener('input', () => updateScore(input.value));
+
+// 初始化
+if (input.value) {
+    updateScore(input.value);
+}
+</script>
+{% endblock %}

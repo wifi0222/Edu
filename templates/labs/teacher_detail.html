@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}{{ lab.title }} - 实验详情{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('list_labs') }}">实验管理</a></li>
+            <li class="breadcrumb-item active">实验详情</li>
+        </ol>
+    </nav>
+
+    <!-- 实验头部信息 -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 15px;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge rounded-pill mb-2 px-3 py-2
+                        {% if lab.status == 1 %}bg-primary-subtle text-primary
+                        {% else %}bg-danger-subtle text-danger{% endif %}">
+                        {{ '进行中' if lab.status == 1 else '已截止' }}
+                    </span>
+                    <h2 class="fw-bold text-dark mb-2">{{ lab.title }}</h2>
+                    <p class="text-muted mb-1">
+                        <i class="fas fa-university me-1"></i> {{ lab.course.course_name if lab.course else '未知课程' }}
+                        {% if lab.class_info %}
+                        <span class="ms-2">
+                            <i class="fas fa-users me-1"></i> {{ lab.class_info.class_name }}
+                        </span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="text-end">
+                    <div class="h3 mb-0 fw-bold text-primary">{{ lab.submitted_count }}/{{ total_students }}</div>
+                    <div class="small text-muted">已提交/总人数</div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="small text-muted mb-1">截止时间</label>
+                        <div class="fw-bold {% if lab.status == 2 %}text-danger{% endif %}">
+                            {{ lab.deadline.strftime('%Y-%m-%d %H:%M') if lab.deadline else '未设置' }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="small text-muted mb-1">当前状态</label>
+                        <div class="fw-bold {% if lab.status == 1 %}text-success{% else %}text-danger{% endif %}">
+                            {{ '进行中' if lab.status == 1 else '已截止' }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="small text-muted mb-1">实验类型</label>
+                        <div class="fw-bold text-info">
+                            {{ lab.lab_type }}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="small text-muted mb-1">编程语言</label>
+                        <div class="fw-bold text-success">
+                            {{ lab.language|default('不限', true) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if lab.attachment_url %}
+            <div class="mt-3">
+                <a href="{{ lab.attachment_url }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-paperclip me-1"></i> 下载实验资料
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 实验要求详情 -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 15px;">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-file-alt me-2"></i>实验要求</h5>
+                    <div class="p-3 bg-light rounded mb-4">
+                        <div style="white-space: pre-line;">{{ lab.requirements if lab.requirements else '暂无具体要求' }}</div>
+                    </div>
+
+                    {% if lab.steps %}
+                    <h6 class="fw-bold mb-2 text-secondary">操作步骤</h6>
+                    <div class="p-3 bg-light rounded mb-3">
+                        <div style="white-space: pre-line;">{{ lab.steps }}</div>
+                    </div>
+                    {% endif %}
+
+                    {% if lab.template_code %}
+                    <h6 class="fw-bold mb-2 text-secondary">代码模板</h6>
+                    <div class="p-3 bg-dark text-light rounded">
+                        <pre style="margin: 0; font-family: 'Consolas', 'Monaco', monospace;"><code>{{ lab.template_code }}</code></pre>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 学生提交列表 -->
+    <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-users me-2"></i>学生提交情况</h5>
+<!--                <div class="btn-group">-->
+<!--                    <button class="btn btn-outline-primary btn-sm" onclick="exportGrades()">-->
+<!--                        <i class="fas fa-download me-1"></i> 导出成绩-->
+<!--                    </button>-->
+<!--                </div>-->
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>学号</th>
+                            <th>姓名</th>
+                            <th>提交状态</th>
+                            <th>提交时间</th>
+                            <th>代码行数</th>
+                            <th>得分</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ student.id }}</td>
+                            <td>{{ student.username }}</td>
+                            <td>
+                                {% if student.submission %}
+                                    <span class="badge bg-success-subtle text-success">
+                                        <i class="fas fa-check-circle me-1"></i> 已提交
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger">
+                                        <i class="fas fa-times-circle me-1"></i> 未提交
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.submission and student.submission.submit_time %}
+                                    {{ student.submission.submit_time.strftime('%Y-%m-%d %H:%M') }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.submission and student.submission.code %}
+                                    <span class="badge bg-info-subtle text-info">
+                                        {{ student.submission.code.count('\n') + 1 }}行
+                                    </span>
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.submission and student.submission.score is not none %}
+                                    {% if student.submission.score == -1 %}
+                                        <span class="text-muted small">尚未批改</span>
+                                    {% else %}
+                                        <span class="fw-bold {% if student.submission.score >= 60 %}text-success{% else %}text-danger{% endif %}">
+                                            {{ student.submission.score }}
+                                        </span>
+                                    {% endif %}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if student.submission %}
+                                    <a href="{{ url_for('grade_lab', lab_id=lab.id, student_id=student.id) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit me-1"></i> 批改
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted small">等待提交</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-success-subtle { background-color: #f0fdf4 !important; }
+.bg-danger-subtle { background-color: #fef2f2 !important; }
+.bg-info-subtle { background-color: #f0f9ff !important; }
+</style>
+
+<script>
+function exportGrades() {
+    // 这里可以添加导出成绩的功能
+    alert('导出成绩功能待实现');
+}
+</script>
+{% endblock %}

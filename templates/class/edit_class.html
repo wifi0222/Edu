@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}编辑班级 - {{ class_item.class_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 页面标题 -->
+    <div class="page-header">
+        <div class="container">
+            <h1 class="mb-3">
+                <i class="fas fa-edit me-3"></i>编辑班级
+            </h1>
+            <p class="lead mb-0">修改班级信息，更新关联课程</p>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle text-primary me-2"></i>班级信息
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-users text-primary me-2"></i>班级名称 *
+                                    </label>
+                                    <input type="text" class="form-control" name="class_name" 
+                                           value="{{ class_item.class_name }}" required
+                                           style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-graduation-cap text-success me-2"></i>年级 *
+                                    </label>
+                                    <input type="text" class="form-control" name="grade" 
+                                           value="{{ class_item.grade }}" required
+                                           style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-book text-info me-2"></i>专业 *
+                                    </label>
+                                    <input type="text" class="form-control" name="major" 
+                                           value="{{ class_item.major }}" required
+                                           style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label fw-bold">
+                                        <i class="fas fa-chalkboard-teacher text-warning me-2"></i>班主任
+                                    </label>
+                                    <div class="card bg-light"
+                                         style="border-radius: 8px; border: 2px solid #e5e7eb; padding: 12px;">
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-user-tie text-warning me-2"></i>
+                                            <div>
+                                                <strong>{{ current_teacher.username }}</strong>
+                                                {% if current_teacher.department %}
+                                                <small class="text-muted ms-2">({{ current_teacher.department }})</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" name="head_teacher_id" value="{{ current_teacher.id }}">
+<!--                                    <div class="form-text mt-2 text-muted">-->
+<!--                                        <i class="fas fa-info-circle me-1"></i>-->
+<!--                                    </div>-->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-3">
+                                <i class="fas fa-book-open text-danger me-2"></i>关联课程
+                            </label>
+                            <div class="card" style="border: 2px dashed #e5e7eb;">
+                                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                                    {% if courses %}
+                                    <div class="row">
+                                        {% for course in courses %}
+                                        <div class="col-md-6 mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox"
+                                                       name="course_ids" value="{{ course.id }}"
+                                                       id="course_{{ course.id }}"
+                                                       {% if course.id in current_course_ids %}checked{% endif %}
+                                                       style="width: 18px; height: 18px;">
+                                                <label class="form-check-label ms-2" for="course_{{ course.id }}">
+                                                    <span class="fw-semibold">{{ course.course_name }}</span>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-star text-warning me-1"></i>{{ course.credits }}学分
+                                                        <i class="fas fa-user-tie ms-2 me-1"></i>{{ course.teacher_name }}
+                                                    </small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <div class="text-center py-4">
+                                        <i class="fas fa-book fa-3x text-secondary mb-3"></i>
+                                        <p class="text-muted">暂无可用课程</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between border-top pt-4">
+                            <a href="{{ url_for('class_detail', class_id=class_item.id) }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>保存更改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

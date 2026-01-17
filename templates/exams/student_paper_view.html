@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}阅卷详情 - {{ student.username }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 顶部导航面包屑 -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('list_exams') }}">考试列表</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('exam_analysis', exam_id=exam.id) }}">数据分析</a></li>
+            <li class="breadcrumb-item active">学生：{{ student.username }} 的答卷</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- 左侧：学生表现概览 -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-4 sticky-top text-center" style="top: 20px; border-radius: 15px; background: white;">
+                <h6 class="text-muted mb-4 text-start fw-bold"><i class="fas fa-user-circle me-2"></i>学生表现</h6>
+                
+                <div class="position-relative d-inline-block mb-4">
+                    <svg width="140" height="140">
+                        <circle cx="70" cy="70" r="60" fill="none" stroke="#f1f5f9" stroke-width="10" />
+                        <circle cx="70" cy="70" r="60" fill="none" stroke="{% if accuracy >= 60 %}#10b981{% else %}#ef4444{% endif %}" stroke-width="10"
+                            stroke-dasharray="{{ accuracy * 3.77 }}, 377" stroke-linecap="round" transform="rotate(-90 70 70)" style="transition: stroke-dasharray 1s;" />
+                    </svg>
+                    <div class="position-absolute top-50 start-50 translate-middle">
+                        <span class="h2 fw-bold mb-0">{{ accuracy }}</span><span class="small">%</span>
+                    </div>
+                </div>
+
+                <div class="text-start mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">所得总分</span>
+                        <span class="h5 fw-bold text-primary mb-0">{{ sub.total_score }} 分</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted small">正确/错误</span>
+                        <span class="small fw-bold"><span class="text-success">{{ c_count }}</span> / <span class="text-danger">{{ w_count }}</span></span>
+                    </div>
+                </div>
+
+                <hr class="opacity-25">
+                <div class="text-start mb-3"><span class="small fw-bold text-muted text-uppercase">题目索引</span></div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for q, ans, score, q_type in results %}
+                    <a href="#q_block_{{ q.id }}" class="btn btn-sm {% if ans.is_correct %}btn-success{% else %}btn-danger{% endif %} d-flex align-items-center justify-content-center"
+                       style="width:32px; height:32px; border-radius: 8px; font-size: 0.75rem;">{{ loop.index }}</a>
+                    {% endfor %}
+                </div>
+                
+                <button onclick="window.print()" class="btn btn-light w-100 mt-4 border">
+                    <i class="fas fa-print me-2"></i>打印此卷
+                </button>
+            </div>
+        </div>
+
+        <!-- 右侧：详细答题情况 -->
+        <div class="col-md-9">
+            <div class="card border-0 shadow-sm p-4 mb-4" style="border-radius: 15px;">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary text-white p-3 rounded-3 me-3">
+                        <i class="fas fa-file-alt fa-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">{{ student.username }} 的考试记录</h4>
+                        <p class="text-muted mb-0 small">学号: {{ student.id }} | 提交于: {{ sub.submit_time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            {% for q, ans, score, q_type in results %}
+            <div class="card border-0 shadow-sm mb-4 p-4 border-start border-5 {% if ans.is_correct %}border-success{% else %}border-danger{% endif %}"
+                 id="q_block_{{ q.id }}" style="border-radius: 12px; background: white;">
+
+                <div class="d-flex justify-content-between mb-3">
+                    <div>
+                        <span class="badge {% if ans.is_correct %}bg-success{% else %}bg-danger{% endif %} me-2">题 {{ loop.index }}</span>
+                        <span class="text-muted small">[{{ q_type }}]</span>
+                        <h5 class="fw-bold mt-2" style="white-space: pre-wrap;">{{ q.content }}</h5>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-light text-secondary border">分值: {{ score }}分</span>
+                    </div>
+                </div>
+
+                <!-- 选项回显 -->
+                <div class="options-list mt-3">
+                    {% if q.options %}
+                        {% for opt in q.options.split('\n') %}
+                        {% set opt_letter = opt[0] %}
+                        <div class="p-3 mb-2 rounded border d-flex align-items-center
+                            {% if opt_letter in q.answer %} bg-success-subtle border-success text-success fw-bold 
+                            {% elif opt_letter in ans.student_answer and not ans.is_correct %} bg-danger-subtle border-danger text-danger 
+                            {% else %} bg-light text-secondary {% endif %}">
+                            <div class="me-3">
+                                {% if opt_letter in q.answer %}<i class="fas fa-check-circle"></i>
+                                {% elif opt_letter in ans.student_answer %}<i class="fas fa-times-circle"></i>
+                                {% else %}<i class="far fa-circle opacity-50"></i>{% endif %}
+                            </div>
+                            <div>{{ opt }}</div>
+                            {% if opt_letter in ans.student_answer %}
+                                <span class="badge bg-primary ms-auto smaller">学生选择</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="p-3 bg-light rounded border">
+                            <div class="small text-muted mb-2">学生回答内容：</div>
+                            <pre class="mb-0 fw-bold">{{ ans.student_answer or '（空）' }}</pre>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 解析看板 -->
+                <div class="mt-4 p-3 rounded bg-light border-top">
+                    <div class="row text-center mb-3">
+                        <div class="col-6 border-end">
+                            <div class="text-muted small">正确答案</div>
+                            <div class="fw-bold text-success">{{ q.answer }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted small">学生作答</div>
+                            <div class="fw-bold {% if ans.is_correct %}text-success{% else %}text-danger{% endif %}">{{ ans.student_answer or '未作答' }}</div>
+                        </div>
+                    </div>
+                    <div class="small">
+                        <strong class="text-dark"><i class="fas fa-lightbulb text-warning me-1"></i>解析：</strong>
+                        <span class="text-secondary">{{ q.analysis if q.analysis else '暂无解析' }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-success-subtle { background-color: #f0fdf4 !important; }
+    .bg-danger-subtle { background-color: #fef2f2 !important; }
+    .text-success { color: #166534 !important; }
+    .text-danger { color: #991b1b !important; }
+    pre { white-space: pre-wrap; font-family: inherit; }
+    html { scroll-behavior: smooth; }
+    @media print { .sticky-top { position: relative !important; top: 0 !important; } .breadcrumb, .btn-light { display: none !important; } }
+</style>
+{% endblock %}

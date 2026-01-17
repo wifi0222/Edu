@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">首页</a></li>
+        <li class="breadcrumb-item active">题库管理</li>
+    </ol>
+</nav>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">我的课程题库</h2>
+<!--    <button class="btn btn-white shadow-sm border"><i class="fas fa-plus me-1"></i> 申请新课程</button>-->
+</div>
+
+{% if courses %}
+<div class="row">
+    {% for c in courses %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 p-3 shadow-sm border-0" style="min-height: 280px; max-height: 320px; overflow: hidden;">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge bg-soft-primary text-primary">学分: {{ c.credits or '0.0' }}</span>
+                <div class="dropdown">
+                    <i class="fas fa-ellipsis-h text-secondary cursor-pointer"
+                       data-bs-toggle="dropdown" aria-expanded="false"></i>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ url_for('edit_course', course_id=c.id) }}">编辑课程</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('course_detail', course_id=c.id) }}">查看详情</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger"
+                               onclick="return confirm('确定删除吗？')"
+                               href="{{ url_for('delete_course', course_id=c.id) }}">删除课程</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <h5 class="fw-bold mb-3 text-truncate" title="{{ c.course_name }}">{{ c.course_name }}</h5>
+
+            <!-- 课程简介显示 - 处理富文本内容 -->
+            <div class="course-description-preview mb-4" style="height: 90px; overflow: hidden;">
+                {% if c.description %}
+                    {% set clean_description = c.description|striptags|trim %}
+                    {% if clean_description %}
+                        <div class="text-secondary small">
+                            {{ clean_description|truncate(120) }}
+                        </div>
+                    {% else %}
+                        <div class="text-muted small">暂无简介</div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-muted small">暂无简介</div>
+                {% endif %}
+            </div>
+
+            <!-- 状态标签 -->
+            <div class="mb-3">
+                {% if c.status == 0 %}
+                    <span class="badge bg-secondary">未开始</span>
+                {% elif c.status == 1 %}
+                    <span class="badge bg-success">进行中</span>
+                {% elif c.status == 2 %}
+                    <span class="badge bg-info">已结束</span>
+                {% elif c.status == 3 %}
+                    <span class="badge bg-danger">下架</span>
+                {% endif %}
+            </div>
+
+            <div class="mt-auto">
+                <a href="{{ url_for('manage_types', course_id=c.id) }}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-tasks me-1"></i> 管理题库
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+        <h5 class="text-muted mb-3">暂无课程</h5>
+        <p class="text-muted small mb-4">您还没有创建或关联任何课程</p>
+        <a href="{{ url_for('create_course') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> 创建课程
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.course-card {
+    transition: all 0.3s ease;
+    border: 1px solid #e9ecef;
+}
+
+.course-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    border-color: #4f46e5;
+}
+
+.course-description-preview {
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.bg-soft-primary {
+    background-color: rgba(79, 70, 229, 0.1);
+}
+
+.text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+</style>
+
+<script>
+// 确保卡片高度一致
+document.addEventListener('DOMContentLoaded', function() {
+    const cards = document.querySelectorAll('.card');
+    let maxHeight = 0;
+
+    // 找到最高的卡片高度
+    cards.forEach(card => {
+        const height = card.offsetHeight;
+        if (height > maxHeight) {
+            maxHeight = height;
+        }
+    });
+
+    // 设置所有卡片为相同高度（可选）
+    // cards.forEach(card => {
+    //     card.style.minHeight = maxHeight + 'px';
+    // });
+});
+</script>
+{% endblock %}

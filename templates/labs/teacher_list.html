@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}实验管理 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="/">首页</a></li>
+                <li class="breadcrumb-item active">实验管理</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold text-dark">实验管理</h2>
+    </div>
+    <a href="{{ url_for('create_lab') }}" class="btn btn-primary px-4 py-2 shadow-sm fw-bold">
+        <i class="fas fa-flask me-1"></i> 创建新实验
+    </a>
+</div>
+
+<!-- 筛选工具栏 -->
+<div class="card mb-4 shadow-sm border-0" style="border-radius: 12px;">
+    <div class="card-body p-4">
+        <form method="GET" action="{{ url_for('list_labs') }}" class="row g-3 align-items-center">
+            <div class="col-md-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-book text-muted"></i></span>
+                    <select name="course_id" class="form-select border-start-0 shadow-none">
+                        <option value="">所有课程</option>
+                        {% for c in courses %}
+                        <option value="{{ c.id }}"
+                            {% if request.args.get('course_id') and request.args.get('course_id')|int == c.id %}selected{% endif %}>
+                            {{ c.course_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-tag text-muted"></i></span>
+                    <select name="type" class="form-select border-start-0 shadow-none">
+                        <option value="">所有类型</option>
+                        {% for type in lab_types %}
+                        <option value="{{ type }}"
+                            {% if request.args.get('type') == type %}selected{% endif %}>
+                            {{ type }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-filter text-muted"></i></span>
+                    <select name="status" class="form-select border-start-0 shadow-none">
+                        <option value="">所有状态</option>
+                        <option value="1" {{ 'selected' if request.args.get('status') == '1' }}>进行中</option>
+                        <option value="2" {{ 'selected' if request.args.get('status') == '2' }}>已截止</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100 shadow-sm">
+                    <i class="fas fa-search me-1"></i> 筛选
+                </button>
+            </div>
+
+            <div class="col-md-2">
+                <a href="{{ url_for('list_labs') }}" class="btn btn-light w-100 border text-muted">
+                    <i class="fas fa-redo me-1"></i> 重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 实验列表 -->
+<div class="row">
+    {% if labs %}
+        {% for lab in labs %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100 border-0 shadow-sm hover-shadow" style="border-left: 4px solid
+                {% if lab.status == 1 %}#4f46e5{% else %}#ef4444{% endif %};
+                border-radius: 12px; transition: all 0.3s;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="badge rounded-pill mb-2 px-3 py-1
+                                {% if lab.status == 1 %}bg-primary-subtle text-primary
+                                {% else %}bg-danger-subtle text-danger{% endif %}">
+                                {{ '进行中' if lab.status == 1 else '已截止' }}
+                            </span>
+                            <h5 class="fw-bold text-dark mb-1">{{ lab.title }}</h5>
+                            <p class="text-muted small mb-0">
+                                <i class="fas fa-university me-1"></i> {{ lab.course.course_name if lab.course else '未知课程' }}
+                                {% if lab.class_info %}
+                                <span class="ms-2">
+                                    <i class="fas fa-users me-1"></i> {{ lab.class_info.class_name }}
+                                </span>
+                                {% endif %}
+                            </p>
+                            <div class="mt-2">
+                                <span class="badge bg-info-subtle text-info small">
+                                    <i class="fas fa-flask me-1"></i> {{ lab.lab_type }}
+                                </span>
+                                {% if lab.language %}
+                                <span class="badge bg-secondary-subtle text-secondary small ms-1">
+                                    <i class="fas fa-code me-1"></i> {{ lab.language }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="h4 mb-0 fw-bold text-dark">{{ lab.submitted_count }}/{{ lab.total_students }}</div>
+                            <div class="small text-muted">已提交/总人数</div>
+                        </div>
+                    </div>
+
+                    <!-- 实验要求预览 -->
+                    <div class="mb-3">
+                        <p class="text-secondary small mb-2" style="line-height: 1.4;">
+                            {{ lab.requirements[:100] if lab.requirements else '暂无要求' }}{% if lab.requirements and lab.requirements|length > 100 %}...{% endif %}
+                        </p>
+                        {% if lab.attachment_url %}
+                        <div class="small">
+                            <i class="fas fa-paperclip me-1"></i>
+                            <a href="{{ lab.attachment_url }}" class="text-decoration-none">实验资料</a>
+                        </div>
+                        {% endif %}
+                        {% if lab.time_limit > 0 %}
+                        <div class="small text-muted">
+                            <i class="fas fa-clock me-1"></i> 时间限制：{{ lab.time_limit }}ms
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- 时间信息 -->
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                        <div>
+                            <div class="small text-muted"><i class="far fa-clock me-1"></i> 截止时间</div>
+                            <div class="small fw-bold text-dark">{{ lab.deadline.strftime('%Y-%m-%d %H:%M') if lab.deadline else '未设置' }}</div>
+                        </div>
+                        <div class="btn-group">
+                            <a href="{{ url_for('lab_detail', lab_id=lab.id) }}"
+                               class="btn btn-sm btn-outline-primary px-3">
+                                <i class="fas fa-eye me-1"></i> 详情
+                            </a>
+                            <button class="btn btn-sm btn-outline-danger px-3"
+                                    onclick="confirmDelete({{ lab.id }})">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12 text-center py-5">
+            <div class="text-muted mb-3"><i class="fas fa-flask fa-4x opacity-25"></i></div>
+            <h4 class="text-muted">暂无实验安排</h4>
+            <p class="small text-secondary">点击右上角的按钮创建新实验吧！</p>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+    }
+    .bg-primary-subtle { background-color: #eef2ff !important; }
+    .bg-danger-subtle { background-color: #fef2f2 !important; }
+    .bg-info-subtle { background-color: #f0f9ff !important; }
+    .bg-secondary-subtle { background-color: #f8fafc !important; }
+</style>
+
+<script>
+function confirmDelete(id) {
+    if(confirm('确定要删除这个实验吗？此操作不可恢复。')) {
+        fetch(`/labs/${id}/delete`, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.success) {
+                location.reload();
+            } else {
+                alert('删除失败: ' + data.message);
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

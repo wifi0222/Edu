@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}题型管理 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- 新增：Flash 消息提示区域（区分成功/失败） -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show mb-4 border-0 shadow-sm" style="border-radius: 10px;">
+                <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>{{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    <!-- 顶部按钮组 -->
+    <div class="mb-3">
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#importModal">
+            <i class="fas fa-file-import me-1"></i> 批量导入题目
+        </button>
+        <a href="{{ url_for('download_template') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-download me-1"></i> 下载导入模板
+        </a>
+    </div>
+
+    <!-- 可选：显示题型ID对照表，方便老师填写模板 -->
+    <div class="card mb-3">
+        <div class="card-header bg-light small fw-bold">本课程题型ID对照表 (导入时需填入对应的ID)</div>
+        <div class="card-body py-2">
+            {% for t in types %}
+            <span class="badge bg-secondary me-2">{{ t.type_name }} (ID: {{ t.id }})</span>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 导入 Modal -->
+    <div class="modal fade" id="importModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ url_for('import_questions', course_id=course.id) }}" method="POST" enctype="multipart/form-data">
+                    <div class="modal-header">
+                        <h5 class="modal-title">批量导入题目</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info small">
+                            请务必先下载模板，并按照模板格式填写。题型ID请参考页面上的对照表。
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">选择文件 (.xlsx)</label>
+                            <input type="file" name="file" class="form-control" accept=".xlsx" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">开始上传</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- 原有代码保持不变 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-muted">首页</a></li>
+                    <li class="breadcrumb-item"><a href="/teacher/dashboard" class="text-decoration-none text-muted">课程题库</a></li>
+                    <li class="breadcrumb-item active fw-bold text-primary">{{ course.course_name }}</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold text-dark">题型仓库管理</h2>
+        </div>
+        <div class="badge bg-white text-primary shadow-sm p-3 border-0" style="border-radius: 12px;">
+            <i class="fas fa-layer-group me-2"></i>共有 {{ types|length }} 个题型分类
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 左侧：新增题型卡片 -->
+        <div class="col-md-4 mb-4">
+            <div class="glass-card p-4 shadow-sm h-100" style="border-radius: 20px; background: white; border: 1px solid #eee;">
+                <h5 class="fw-bold mb-4 text-dark"><i class="fas fa-plus-circle me-2 text-success"></i>新增题型分类</h5>
+                <form action="/types/add" method="POST">
+                    <input type="hidden" name="course_id" value="{{ course.id }}">
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-secondary">题型名称</label>
+                        <input type="text" name="type_name" class="form-control bg-light border-0 py-2" placeholder="如：单选题、多选题..." required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm" style="border-radius: 10px;">
+                        确认添加
+                    </button>
+                </form>
+                <div class="mt-4 p-3 bg-light rounded-3 small text-muted">
+                    <i class="fas fa-info-circle me-1"></i> 提示：题型分类有助于在出题时进行快速筛选和分值设置。
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：题型展示 -->
+        <div class="col-md-8">
+            <div class="glass-card shadow-sm overflow-hidden bg-white" style="border-radius: 20px; border: 1px solid #eee;">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4 py-3 text-secondary small text-uppercase">分类名称</th>
+                            <th class="text-center py-3 text-secondary small text-uppercase">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in types %}
+                        <tr class="transition-all">
+                            <td class="ps-4 py-4">
+                                <div class="d-flex align-items-center">
+                                    <div class="icon-box me-3 bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                                        <i class="fas fa-folder-open"></i>
+                                    </div>
+                                    <span class="fw-bold text-dark fs-5">{{ t.type_name }}</span>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <a href="{{ url_for('list_questions', type_id=t.id) }}" class="btn btn-sm btn-primary px-3 py-2 me-2" style="border-radius: 8px;">
+                                    <i class="fas fa-sign-in-alt me-1"></i> 题库详情
+                                </a>
+                                <button class="btn btn-sm btn-outline-danger px-3 py-2" style="border-radius: 8px;"
+                                        onclick="confirmDelete({{ t.id }})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+// 题型删除确认弹窗
+function confirmDelete(typeId) {
+    if (confirm('警告：删除该题型会同时删除下属所有题目，是否确定？')) {
+        // 跳转到删除接口
+        window.location.href = `/types/delete/${typeId}`;
+    }
+}
+</script>
+<style>
+    .glass-card { transition: all 0.3s ease; }
+    .transition-all:hover { background-color: #fbfbff; }
+    .bg-primary-subtle { background-color: #eef2ff !important; }
+</style>
+{% endblock %}

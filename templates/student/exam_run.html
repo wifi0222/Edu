@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <!-- 左侧导航（答题卡） -->
+    <div class="col-md-3">
+        <div class="glass-card sticky-top shadow-sm p-4" style="top: 20px; border-radius: 15px;">
+            <h5 class="fw-bold mb-3"><i class="fas fa-th me-2"></i>答题卡</h5>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                {% for q in questions %}
+                <a href="#q_block_{{ q.id }}" id="nav_{{ q.id }}" class="btn btn-outline-secondary btn-sm d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; border-radius: 8px;">{{ loop.index }}</a>
+                {% endfor %}
+            </div>
+            <hr>
+            <div class="text-center my-4">
+                <div class="small text-muted mb-1">考试剩余时间</div>
+                <div id="timer" class="h3 fw-bold text-danger">00:00:00</div>
+            </div>
+            <button type="button" onclick="confirmSubmit()" class="btn btn-primary w-100 py-2 fw-bold shadow">
+                <i class="fas fa-paper-plane me-2"></i>立即交卷
+            </button>
+        </div>
+    </div>
+
+    <!-- 右侧题目区域 -->
+    <div class="col-md-9">
+        <form id="examForm" method="POST" action="/student/exam/submit/{{ exam.id }}">
+            {% for q in questions %}
+            {# 获取题型名称，假设后端查询时已处理，如果没有请确保模型有关联 #}
+            {% set q_type = q.type_name if q.type_name else "单选题" %}
+
+            <div class="glass-card mb-4 p-4 shadow-sm bg-white" id="q_block_{{ q.id }}" style="border-radius: 15px;">
+                <div class="d-flex align-items-start mb-4">
+                    <span class="badge bg-primary me-3 px-3 py-2">{{ loop.index }}</span>
+                    <div>
+                        <span class="badge bg-light text-primary border mb-2">{{ q_type }}</span>
+                        <h5 class="fw-bold text-dark" style="line-height: 1.6;">{{ q.content }}</h5>
+                    </div>
+                </div>
+
+                <div class="options-container ms-5">
+                    {# --- 1. 单选题渲染 --- #}
+                    {% if q_type == '单选题' %}
+                        {% for opt in q.options.split('\n') %}
+                        <div class="form-check mb-3 p-3 border rounded hover-bg transition-all">
+                            <input class="form-check-input ms-1" type="radio" name="q_{{ q.id }}" value="{{ opt[0] }}" id="q_{{ q.id }}_{{ loop.index }}" onchange="markDone('{{ q.id }}')">
+                            <label class="form-check-label d-block cursor-pointer ps-4" for="q_{{ q.id }}_{{ loop.index }}">
+                                {{ opt }}
+                            </label>
+                        </div>
+                        {% endfor %}
+
+                    {# --- 2. 多选题渲染 --- #}
+                    {% elif q_type == '多选题' %}
+                        <div class="alert alert-light border-0 py-1 px-0 mb-3 small text-muted">提示：多选题请选择所有正确项</div>
+                        {% for opt in q.options.split('\n') %}
+                        <div class="form-check mb-3 p-3 border rounded hover-bg transition-all">
+                            <input class="form-check-input ms-1" type="checkbox" name="q_{{ q.id }}" value="{{ opt[0] }}" id="q_{{ q.id }}_{{ loop.index }}" onchange="markDone('{{ q.id }}')">
+                            <label class="form-check-label d-block cursor-pointer ps-4" for="q_{{ q.id }}_{{ loop.index }}">
+                                {{ opt }}
+                            </label>
+                        </div>
+                        {% endfor %}
+
+                    {# --- 3. 判断题渲染 --- #}
+                    {% elif q_type == '判断题' %}
+                        <div class="d-flex gap-4">
+                            <div class="form-check p-3 border rounded flex-fill hover-bg">
+                                <input class="form-check-input ms-1" type="radio" name="q_{{ q.id }}" value="正确" id="q_{{ q.id }}_y" onchange="markDone('{{ q.id }}')">
+                                <label class="form-check-label ps-4 cursor-pointer" for="q_{{ q.id }}_y">正确</label>
+                            </div>
+                            <div class="form-check p-3 border rounded flex-fill hover-bg">
+                                <input class="form-check-input ms-1" type="radio" name="q_{{ q.id }}" value="错误" id="q_{{ q.id }}_n" onchange="markDone('{{ q.id }}')">
+                                <label class="form-check-label ps-4 cursor-pointer" for="q_{{ q.id }}_n">错误</label>
+                            </div>
+                        </div>
+
+                    {# --- 4. 简答题/编程题渲染 --- #}
+                    {% else %}
+                        <textarea name="q_{{ q.id }}" class="form-control" rows="6" placeholder="请在此输入您的答案或代码..." oninput="markDone('{{ q.id }}', this.value)"></textarea>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </form>
+    </div>
+</div>
+
+<style>
+    .hover-bg:hover { background-color: #f8f9ff; border-color: #4f46e5 !important; }
+    .transition-all { transition: all 0.2s; }
+    .cursor-pointer { cursor: pointer; }
+    .nav-finished { background-color: #4f46e5 !important; color: white !important; border-color: #4f46e5 !important; }
+    .glass-card { background: white; border: 1px solid #eaeaea; }
+</style>
+
+<script>
+// 倒计时逻辑
+let timeLeft = {{ (exam.end_time - now).total_seconds() | int }};
+function updateTimer() {
+    if (timeLeft <= 0) {
+        alert("考试时间到，系统已自动交卷！");
+        document.getElementById('examForm').submit();
+        return;
+    }
+    let h = Math.floor(timeLeft / 3600);
+    let m = Math.floor((timeLeft % 3600) / 60);
+    let s = timeLeft % 60;
+    document.getElementById('timer').innerText =
+        `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    timeLeft--;
+}
+setInterval(updateTimer, 1000);
+updateTimer();
+
+// 答题标记逻辑
+function markDone(id, val) {
+    const navBtn = document.getElementById('nav_' + id);
+    // 对于 textarea，如果内容为空则取消标记
+    if (val !== undefined && val.trim() === "") {
+        navBtn.classList.remove('nav-finished');
+        return;
+    }
+    navBtn.classList.add('nav-finished');
+}
+
+// 提交确认
+function confirmSubmit() {
+    if (confirm("确定要交卷吗？交卷后将无法返回修改！")) {
+        document.getElementById('examForm').submit();
+    }
+}
+</script>
+{% endblock %}

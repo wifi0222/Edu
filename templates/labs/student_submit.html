@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+
+{% block title %}提交实验 - {{ lab.title }} - EduSmart{% endblock %}
+
+{% block content %}
+<!-- 1. 引入 CodeMirror 的 CSS (必须放在 block content 内或 block head 内) -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/theme/material.min.css" rel="stylesheet">
+
+<div class="container-fluid">
+    <!-- 面包屑导航 -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard_student') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_list_labs') }}">我的实验</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('student_lab_detail', lab_id=lab.id) }}">{{ lab.title }}</a></li>
+            <li class="breadcrumb-item active">提交实验</li>
+        </ol>
+    </nav>
+
+    <!-- 消息闪现 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show shadow-sm mb-4" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- 提交状态 -->
+    {% if submission %}
+    <div class="alert alert-info mb-4">
+        <i class="fas fa-clipboard-check me-2"></i>
+        <strong>提交状态：</strong>
+        {% if submission.score == -1 %}
+            尚未批改
+        {% else %}
+            已批改，分数：{{ submission.score }}分
+            {% if submission.comment %}
+                <br>评语：{{ submission.comment }}
+            {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">提交实验: {{ lab.title }}</h2>
+            <p class="text-muted mb-0">{{ lab.course.course_name }} • {{ lab.teacher.username }}</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="alert alert-warning mb-0">
+                <i class="fas fa-clock me-1"></i>
+                距离截止还剩
+                <span class="fw-bold">
+                    {% if remaining_days > 0 %}
+                        {{ remaining_days }}天
+                    {% else %}
+                        不足1天
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 左侧代码编辑器 -->
+        <div class="col-lg-8">
+            <form method="POST"
+            action="{{ url_for('student_submit_lab', lab_id=lab.id) }}"
+            enctype="multipart/form-data"
+            id="lab-submit-form">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0">
+                        <h5 class="mb-0">
+                            <i class="fas fa-code text-primary me-2"></i>
+                            实验代码
+                            <span class="badge bg-dark ms-2">{{ lab.language }}</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">代码编辑器</label>
+                            <textarea id="code-editor" name="code" class="form-control" rows="20"
+                                      placeholder="请输入你的实验代码...">{{ submission.code if submission else lab.template_code or '' }}</textarea>
+                        </div>
+
+                        <!-- 代码测试区域 -->
+                        <div class="card border-primary mb-3">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="fas fa-play-circle me-2"></i>代码测试（独立功能）</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>注意：</strong>代码测试功能独立于提交系统。
+                                </div>
+
+                                <div class="d-flex align-items-center mb-3">
+                                    <button type="button" class="btn btn-success me-3" id="judge-btn">
+                                        <i class="fas fa-play me-1"></i>测试运行
+                                    </button>
+                                    <div id="judge-status" class="d-none">
+                                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                        <span id="judge-status-text">测试中...</span>
+                                    </div>
+                                </div>
+
+                                <div id="judge-result" class="d-none">
+                                    <h6 class="border-bottom pb-2 mb-3">测试结果</h6>
+                                    <pre id="judge-output" class="bg-dark text-light p-3 rounded" style="max-height: 200px; overflow-y: auto;"></pre>
+                                    <div id="judge-score"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">代码格式化</label>
+                                    <div>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="format-code">
+                                            <i class="fas fa-indent me-1"></i>格式化代码
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm ms-2" id="clear-code">
+                                            <i class="fas fa-eraser me-1"></i>清空代码
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">语言模式</label>
+                                    <select class="form-select form-select-sm" id="language-mode">
+                                        <option value="python" {% if lab.language.lower() in ['python', 'py'] %}selected{% endif %}>Python</option>
+                                        <option value="text/x-c++src" {% if lab.language.lower() in ['c', 'c++', 'cpp'] %}selected{% endif %}>C/C++</option>
+                                        <option value="text/x-java" {% if lab.language.lower() in ['java'] %}selected{% endif %}>Java</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 附件上传 -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0">
+                        <h5 class="mb-0"><i class="fas fa-paperclip text-warning me-2"></i>实验报告附件</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">上传实验报告</label>
+                            <input type="file" class="form-control" name="attachment" accept=".pdf,.doc,.docx,.txt,.zip,.rar">
+                            <div class="form-text">支持 PDF、Word、TXT、压缩包格式，最大 20MB</div>
+                        </div>
+
+                        {% if submission and submission.attachment_url %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            已上传附件:
+                            <a href="{{ submission.attachment_url }}" target="_blank">
+                                {{ submission.attachment_url.split('/')[-1] }}
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- 提交按钮 -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                {% if not submission or (submission and submission.score == -1) %}
+                                <button type="submit" class="btn btn-primary btn-lg px-4" id="submit-btn">
+                                    <i class="fas fa-paper-plane me-2"></i>
+                                    {% if submission %}重新提交{% else %}提交实验{% endif %}
+                                </button>
+                                {% else %}
+                                <span class="text-danger fw-bold align-middle">✘ 该提交已批改，不可重新提交</span>
+                                {% endif %}
+                                <a href="{{ url_for('student_lab_detail', lab_id=lab.id) }}" class="btn btn-outline-secondary ms-2">
+                                    返回实验详情
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 右侧实验信息 -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0"><i class="fas fa-list-check text-primary me-2"></i>实验要求</h5>
+                </div>
+                <div class="card-body">
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        {{ lab.requirements|striptags|truncate(500) }}
+                    </div>
+                </div>
+            </div>
+
+             <!-- 资源限制 -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0">
+                    <h5 class="mb-0"><i class="fas fa-tachometer-alt text-warning me-2"></i>资源限制</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 text-center">
+                            <div class="p-3 bg-light rounded">
+                                <div class="fs-4 fw-bold text-primary">{{ lab.time_limit }}ms</div>
+                                <div class="small text-muted">时间限制</div>
+                            </div>
+                        </div>
+                        <div class="col-6 text-center">
+                            <div class="p-3 bg-light rounded">
+                                <div class="fs-4 fw-bold text-success">{{ lab.memory_limit }}MB</div>
+                                <div class="small text-muted">内存限制</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- 2. 将必要的 JS 库放在 block scripts 中 -->
+<!-- 注意：假设 base.html 已经引入了 jQuery 和 Bootstrap，如果没有，请取消下面两行的注释 -->
+<!-- <script src="https://cdn.staticfile.org/jquery/3.6.0/jquery.min.js"></script> -->
+<!-- <script src="https://cdn.staticfile.org/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script> -->
+
+<!-- CodeMirror 核心与语言包 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/addon/format/formatting.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    // 检查是否成功加载库
+    if (typeof CodeMirror === 'undefined') {
+        console.error("CodeMirror 库加载失败！");
+        alert("页面资源加载失败，请刷新重试");
+        return;
+    }
+
+    // 初始化代码编辑器
+    var codeTextarea = document.getElementById('code-editor');
+    var editor = CodeMirror.fromTextArea(codeTextarea, {
+        lineNumbers: true,
+        mode: $('#language-mode').val(),
+        theme: 'material',
+        matchBrackets: true,
+        autoCloseBrackets: true,
+        indentUnit: 4,
+        tabSize: 4,
+        lineWrapping: true,
+        viewportMargin: Infinity // 确保内容完全渲染
+    });
+
+    // 语言模式切换
+    $('#language-mode').change(function() {
+        editor.setOption('mode', $(this).val());
+    });
+
+    // 格式化代码
+    $('#format-code').click(function() {
+        var totalLines = editor.lineCount();
+        editor.operation(function() {
+            for (var i = 0; i < totalLines; i++) {
+                editor.indentLine(i);
+            }
+        });
+    });
+
+    // 清空代码
+    $('#clear-code').click(function() {
+        if (confirm('确定要清空所有代码吗？')) {
+            editor.setValue('');
+        }
+    });
+
+    // 测试按钮点击事件
+    $('#judge-btn').click(function() {
+        var code = editor.getValue();
+        // 确保 lab_id 是数字或字符串，Jinja2 渲染时注意加引号防止语法错误
+        var labId = "{{ lab.id }}";
+
+        if (!code.trim()) {
+            alert('请先输入代码再进行测试');
+            return;
+        }
+
+        // 禁用测试按钮
+        var btn = $(this);
+        btn.prop('disabled', true);
+        $('#judge-status').removeClass('d-none');
+        $('#judge-result').addClass('d-none');
+        $('#judge-output').text('');
+        $('#judge-score').empty();
+
+        // 发送测试请求
+        $.ajax({
+            url: '/api/judge', // 确保这个 URL 和你的后端路由匹配
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                lab_id: labId,
+                code: code
+            }),
+            success: function(response) {
+                $('#judge-result').removeClass('d-none');
+                $('#judge-output').text(response.output || '无输出');
+
+                // 显示测试结果
+                if (response.success) {
+
+                    $('#judge-output').addClass('bg-success').removeClass('bg-danger bg-warning');
+                    $('#judge-score').html(`
+                        <div class="alert alert-success mt-2">
+                            <i class="fas fa-check-circle me-2"></i>
+                            运行成功！</strong>
+                        </div>
+                    `);
+
+                } else {
+                    $('#judge-output').addClass('bg-danger').removeClass('bg-success bg-warning');
+                    $('#judge-score').html(`
+                        <div class="alert alert-danger mt-2">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            测试失败: ${response.message || '未知错误'}
+                        </div>
+                    `);
+                }
+            },
+            error: function(xhr) {
+                $('#judge-result').removeClass('d-none');
+                $('#judge-output').text('请求失败，请检查网络或后端日志');
+                $('#judge-output').addClass('bg-danger').removeClass('bg-success bg-warning');
+            },
+            complete: function() {
+                // 重新启用测试按钮
+                btn.prop('disabled', false);
+                $('#judge-status').addClass('d-none');
+            }
+        });
+    });
+
+    // 表单提交时同步编辑器内容
+    $('#lab-submit-form').on('submit', function (e) {
+        editor.save(); // 将 CodeMirror 内容同步回 textarea
+
+        var code = $('#code-editor').val().trim();
+        var attachment = $('input[name="attachment"]').val();
+
+        if (!code && !attachment) {
+            e.preventDefault();
+            alert('代码和实验报告附件不能同时为空，请至少填写一项后提交！');
+            return false;
+        }
+
+        // 简单的防重复提交
+        $('#submit-btn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>提交中...');
+    });
+
+    // 自动调整编辑器高度 (可选)
+    editor.setSize('100%', 500);
+});
+</script>
+{% endblock %}

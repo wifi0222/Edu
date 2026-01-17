@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}批量操作 - 题目管理{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="glass-card mb-4 p-4 shadow-sm bg-white border-0" style="border-radius: 20px;">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="/" class="text-decoration-none">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('list_questions', type_id=type_id) }}" class="text-decoration-none">题目列表</a></li>
+                <li class="breadcrumb-item active">批量操作</li>
+            </ol>
+        </nav>
+        <h3 class="fw-bold mb-0 text-dark">批量删除题目</h3>
+    </div>
+
+    <!-- 即时提示区域 -->
+    <div id="msgBox" class="mb-4 d-none">
+        <div class="alert alert-dismissible fade show mb-4 border-0 shadow-sm" style="border-radius: 10px;" id="alertBox">
+            <span id="msgContent"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </div>
+
+    <!-- 批量操作表单 -->
+    <div class="glass-card shadow-sm bg-white p-4" style="border-radius: 20px; border: 1px solid #eee;">
+        <form method="POST" id="batchForm">
+            <div class="mb-4">
+                <h5 class="text-secondary mb-3">请选择要删除的题目（勾选后提交）</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <!-- 新增：全选复选框 -->
+                                <th class="ps-4 py-3 text-secondary small" width="5%">
+                                    <input type="checkbox" id="checkAll" class="form-check-input">
+                                    <label for="checkAll" class="ms-1 small">全选</label>
+                                </th>
+                                <th class="py-3 text-secondary small">题目内容</th>
+                                <th class="py-3 text-secondary small">知识点</th>
+                                <th class="py-3 text-secondary small">难度</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for q in questions %}
+                            <tr>
+                                <td class="ps-4 py-4">
+                                    <input type="checkbox" name="q_ids" value="{{ q.id }}" class="form-check-input questionItem" id="q{{ q.id }}">
+                                </td>
+                                <td class="py-4">
+                                    <div class="fw-bold text-dark text-truncate mb-1" style="max-width: 500px;">{{ q.content }}</div>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;">答案: {{ q.answer[:20] }}...</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-primary fw-normal py-2 px-3" style="border-radius: 8px;">
+                                        <i class="fas fa-tag me-1 small"></i>{{ q.knowledge_point or '未分类' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if q.difficulty == 1 %}
+                                        <span class="badge bg-success py-2 px-3" style="border-radius: 20px;">容易</span>
+                                    {% elif q.difficulty == 2 %}
+                                        <span class="badge bg-warning text-dark py-2 px-3" style="border-radius: 20px;">中等</span>
+                                    {% else %}
+                                        <span class="badge bg-danger py-2 px-3" style="border-radius: 20px;">困难</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-secondary">该题型下暂无题目</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="text-right">
+                <a href="{{ url_for('list_questions', type_id=type_id) }}" class="btn btn-outline-secondary me-3">取消</a>
+                <button type="button" id="batchDeleteBtn" class="btn btn-danger">
+                    <i class="fas fa-trash me-2"></i>批量删除
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// 显示即时提示消息
+function showMsg(content, isError) {
+    const msgBox = document.getElementById('msgBox');
+    const alertBox = document.getElementById('alertBox');
+    const msgContent = document.getElementById('msgContent');
+
+    // 设置提示类型（成功/失败）
+    alertBox.className = isError
+        ? 'alert alert-danger alert-dismissible fade show mb-4 border-0 shadow-sm'
+        : 'alert alert-success alert-dismissible fade show mb-4 border-0 shadow-sm';
+    // 设置提示内容
+    msgContent.innerHTML = content;
+    // 显示提示框
+    msgBox.classList.remove('d-none');
+    // 3秒后自动隐藏（可选）
+    setTimeout(() => {
+        msgBox.classList.add('d-none');
+    }, 5000);
+}
+
+// 新增：全选/取消全选逻辑
+document.getElementById('checkAll').addEventListener('change', function() {
+    // 获取所有题目勾选框（添加了统一class：questionItem）
+    const questionCheckboxes = document.querySelectorAll('.questionItem');
+    // 根据全选框的状态，设置所有题目勾选框的状态
+    questionCheckboxes.forEach(checkbox => {
+        checkbox.checked = this.checked;
+    });
+});
+
+// 新增：反向监听——当题目勾选框手动取消/勾选时，同步更新全选框状态
+document.querySelectorAll('.questionItem').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        const allQuestionCheckboxes = document.querySelectorAll('.questionItem');
+        const checkedQuestionCheckboxes = document.querySelectorAll('.questionItem:checked');
+        // 当所有题目都勾选时，全选框勾选；否则取消勾选
+        document.getElementById('checkAll').checked = (allQuestionCheckboxes.length === checkedQuestionCheckboxes.length);
+    });
+});
+
+// 批量删除按钮点击事件（AJAX提交，原有逻辑不变）
+document.getElementById('batchDeleteBtn').addEventListener('click', function() {
+    // 1. 先确认是否删除
+    if (!confirm('确定要批量删除选中的题目吗？删除后无法恢复！')) {
+        return;
+    }
+
+    // 2. 获取选中的题目ID
+    const checkedBoxes = document.querySelectorAll('input[name="q_ids"]:checked');
+    const qIds = [];
+    checkedBoxes.forEach(box => {
+        qIds.push(box.value);
+    });
+
+    // 3. 校验是否选中题目（即时提示，不跳转）
+    if (qIds.length === 0) {
+        showMsg('请至少选择一道题目进行删除！', true);
+        return;
+    }
+
+    // 4. AJAX异步提交
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '{{ url_for("batch_ops", type_id=type_id) }}', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+    // 5. 接收响应（即时反馈结果，不跳转）
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            const response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                // 成功：提示后刷新页面（或跳转到题目列表）
+                showMsg(response.msg, false);
+                // 可选：延迟1秒后跳转到题目列表
+                setTimeout(() => {
+                    window.location.href = '{{ url_for("list_questions", type_id=type_id) }}';
+                }, 1000);
+            } else {
+                // 失败：即时显示报错信息（不跳转）
+                showMsg(response.msg, true);
+            }
+        } else {
+            // 网络错误：即时提示
+            showMsg('网络异常，请重试！', true);
+        }
+    };
+
+    // 6. 构造请求参数
+    const params = `action=delete&q_ids=${qIds.join('&q_ids=')}`;
+    xhr.send(params);
+});
+</script>
+{% endblock %}

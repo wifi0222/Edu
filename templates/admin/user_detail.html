@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }} - 详情编辑{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">用户信息编辑</h2>
+    <a href="{{ url_for('admin_user_manage') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> 返回列表
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm" style="border-radius: 15px;">
+    <div class="card-body p-4">
+        <h5 class="card-title mb-4 text-primary"><i class="fas fa-user-circle me-2"></i>基本档案</h5>
+        <form id="editUserForm">
+            <div class="row g-4 mb-3">
+                <div class="col-md-6">
+                    <label for="edit_user_id" class="form-label small text-muted">学号/工号 (不可修改)</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="fas fa-id-card"></i></span>
+                        <input type="text" class="form-control bg-light" id="edit_user_id" value="{{ user.id }}" disabled>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label for="edit_role" class="form-label small text-muted">角色权限</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="fas fa-user-tag"></i></span>
+                        <input type="text" class="form-control bg-light" id="edit_role" value="{{ user.role }}" disabled>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-3">
+                <div class="col-md-6">
+                    <label for="edit_username" class="form-label fw-bold">姓名</label>
+                    <input type="text" class="form-control border-2" id="edit_username" name="username" value="{{ user.username }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label for="edit_department" class="form-label fw-bold">部门/学院</label>
+                    <input type="text" class="form-control border-2" id="edit_department" name="department" value="{{ user.department or '' }}">
+                </div>
+            </div>
+
+            <div class="row g-4 mb-3">
+                <div class="col-md-6">
+                    <label for="edit_email" class="form-label fw-bold">电子邮箱</label>
+                    <input type="email" class="form-control border-2" id="edit_email" name="email" value="{{ user.email or '' }}">
+                </div>
+                <div class="col-md-6">
+                    <label for="edit_status" class="form-label fw-bold">账户状态</label>
+                    <select class="form-select border-2" id="edit_status" name="status" required>
+                        <option value="0" {% if user.status == 0 %}selected{% endif %}>🔴 禁用 (Disabled)</option>
+                        <option value="1" {% if user.status == 1 %}selected{% endif %}>🟢 启用 (Active)</option>
+                        <option value="2" {% if user.status == 2 %}selected{% endif %}>🟡 待审核 (Pending)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label small text-muted">注册时间</label>
+                    <input type="text" class="form-control bg-light" value="{{ user.created_at.strftime('%Y-%m-%d %H:%M:%S') }}" disabled>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex gap-3">
+                <button type="button" class="btn btn-primary px-4 shadow-sm" id="submitEdit">
+                    <i class="fas fa-save me-1"></i> 保存修改
+                </button>
+                <button type="button" class="btn btn-outline-warning px-4" id="resetPwd">
+                    <i class="fas fa-key me-1"></i> 重置密码
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    // 保存修改
+    $('#submitEdit').click(function() {
+        $.ajax({
+            url: `/admin/user/edit/{{ user.id }}`,
+            type: 'POST',
+            data: $('#editUserForm').serialize(),
+            dataType: 'json',
+            success: function(res) {
+                if (res.code === 200) {
+                    alert('✅ ' + res.msg);
+                    window.location.reload();
+                } else {
+                    alert('❌ ' + res.msg);
+                }
+            }
+        });
+    });
+
+    // 重置密码
+    $('#resetPwd').click(function() {
+        if (confirm('确定要重置密码为 123456 吗？')) {
+            $.ajax({
+                url: `/admin/user/reset-pwd/{{ user.id }}`,
+                type: 'POST',
+                dataType: 'json',
+                success: function(res) {
+                    alert('🔑 ' + res.msg);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

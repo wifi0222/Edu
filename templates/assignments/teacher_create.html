@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}发布新作业 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('list_assignments') }}">作业管理</a></li>
+            <li class="breadcrumb-item active">发布新作业</li>
+        </ol>
+    </nav>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" enctype="multipart/form-data">
+        <div class="row">
+            <!-- 左侧：基础信息 -->
+            <div class="col-md-5">
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 15px;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-4 text-primary"><i class="fas fa-info-circle me-2"></i>作业基本信息</h5>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary">作业标题</label>
+                            <input type="text" name="title" class="form-control form-control-lg" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-secondary">关联课程</label>
+                            <select name="course_id" id="course_select" class="form-select" required>
+                                <option value="">-- 请选择课程 --</option>
+                                {% for c in courses %}
+                                <option value="{{ c.id }}">{{ c.course_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary">发布班级</label>
+                            <div id="class_container" class="p-3 border rounded bg-light" style="max-height: 200px; overflow-y: auto;">
+                                <div class="text-center text-muted small py-3">请先选择课程以加载班级</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm" style="border-radius: 15px;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-4 text-primary"><i class="far fa-clock me-2"></i>时间设置</h5>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-secondary">截止时间</label>
+                            <input type="datetime-local"
+                                   name="deadline"
+                                   id="deadline"
+                                   class="form-control"
+                                   required
+                                   oninvalid="this.setCustomValidity('截止时间不能早于当前时间')"
+                                   oninput="this.setCustomValidity('')">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary">作业附件</label>
+                            <input type="file" name="attachment" class="form-control">
+                            <div class="form-text small">支持 PDF, Word, Excel, 图片等格式，最大 10MB</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：作业要求 -->
+            <div class="col-md-7">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 15px;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-4 text-primary"><i class="fas fa-file-alt me-2"></i>作业要求与说明</h5>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-secondary">作业要求</label>
+                            <textarea name="requirements" class="form-control" rows="12" placeholder="请详细描述作业要求，包括但不限于：&#10;1. 作业目的&#10;2. 具体任务&#10;3. 格式要求&#10;4. 评分标准&#10;5. 参考资料" required></textarea>
+                        </div>
+
+                        <div class="text-end mt-5 pt-4 border-top">
+                            <a href="{{ url_for('list_assignments') }}" class="btn btn-light me-2 px-4">取消</a>
+                            <button type="submit" class="btn btn-primary px-5 py-2 fw-bold shadow-sm">发布作业</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('deadline');
+
+    const now = new Date();
+    now.setSeconds(0, 0); // 去掉秒，防止选中失败
+
+    // 转成 datetime-local 支持的格式：YYYY-MM-DDTHH:MM
+    const localISOTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+
+    input.min = localISOTime;
+});
+
+
+// 课程-班级联动
+document.getElementById('course_select').addEventListener('change', function() {
+    const courseId = this.value;
+    const container = document.getElementById('class_container');
+
+    if (!courseId) {
+        container.innerHTML = '<div class="text-center text-muted small py-3">请先选择课程</div>';
+        return;
+    }
+
+    container.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm me-2"></div> 加载班级中...</div>';
+
+    fetch(`/api/classes_by_course/${courseId}`)
+        .then(r => r.json())
+        .then(res => {
+            let html = '';
+            if (res.data.length === 0) {
+                html = '<div class="text-center text-danger small py-3">该课程尚未关联班级</div>';
+            } else {
+                // 移除全选功能，让用户可以自由选择
+                html += '<div class="alert alert-info small mb-3">';
+                html += '<i class="fas fa-info-circle me-2"></i>请选择要发布作业的班级（可多选）';
+                html += '</div>';
+                html += '<div class="mb-3">';
+                html += '<button type="button" class="btn btn-sm btn-outline-primary me-2" id="select_all">全选</button>';
+                html += '<button type="button" class="btn btn-sm btn-outline-secondary" id="deselect_all">取消全选</button>';
+                html += '</div>';
+
+                res.data.forEach(c => {
+                    html += `<div class="form-check mb-2">
+                        <input class="form-check-input class-check" type="checkbox" name="class_ids" value="${c.id}" id="class_${c.id}">
+                        <label class="form-check-label" for="class_${c.id}">${c.name} (${c.grade}级 ${c.major})</label>
+                    </div>`;
+                });
+            }
+            container.innerHTML = html;
+
+            // 全选/取消全选功能
+            const selectAllBtn = document.getElementById('select_all');
+            const deselectAllBtn = document.getElementById('deselect_all');
+
+            if (selectAllBtn) {
+                selectAllBtn.addEventListener('click', function() {
+                    const checks = document.querySelectorAll('.class-check');
+                    checks.forEach(c => c.checked = true);
+                });
+            }
+
+            if (deselectAllBtn) {
+                deselectAllBtn.addEventListener('click', function() {
+                    const checks = document.querySelectorAll('.class-check');
+                    checks.forEach(c => c.checked = false);
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            container.innerHTML = '<div class="text-center text-danger small py-3">加载失败，请重试</div>';
+        });
+});
+
+// 表单验证（保持原有的验证逻辑，要求至少选一个）
+document.querySelector('form').addEventListener('submit', function(e) {
+    const classChecks = document.querySelectorAll('.class-check:checked');
+    if (classChecks.length === 0) {
+        e.preventDefault();
+        alert('请至少选择一个班级');
+        return false;
+    }
+});
+
+
+</script>
+{% endblock %}

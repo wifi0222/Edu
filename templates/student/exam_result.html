@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}考试结果报告 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- 左侧：核心统计面板 -->
+        <div class="col-md-3">
+            <div class="glass-card text-center shadow-sm p-4 sticky-top" style="top: 20px; border-radius: 15px;">
+                <h6 class="text-muted mb-4 text-start fw-bold"><i class="fas fa-chart-pie me-2"></i>本次考试得分率</h6>
+
+                <!-- 环形进度条 -->
+                <div class="position-relative d-inline-block mb-4">
+                    <svg width="160" height="160">
+                        <circle cx="80" cy="80" r="70" fill="none" stroke="#f1f5f9" stroke-width="12" />
+                        <circle cx="80" cy="80" r="70" fill="none" stroke="{% if accuracy >= 60 %}#10b981{% else %}#ef4444{% endif %}" stroke-width="12"
+                            stroke-dasharray="{{ accuracy * 4.4 }}, 440" stroke-linecap="round" transform="rotate(-90 80 80)" style="transition: stroke-dasharray 1s ease-in-out;" />
+                    </svg>
+                    <div class="position-absolute top-50 start-50 translate-middle text-center">
+                        <span class="h1 fw-bold mb-0">{{ accuracy }}</span><span class="small text-muted">%</span>
+                    </div>
+                </div>
+
+                <div class="text-start px-2 mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">最终得分</span>
+                        <span class="h4 fw-bold text-primary mb-0">{{ sub.total_score }} <small class="text-muted" style="font-size: 0.6rem;">分</small></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted small">正确题数</span>
+                        <span class="badge bg-success-subtle text-success">{{ c_count }} 题</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted small">错误题数</span>
+                        <span class="badge bg-danger-subtle text-danger">{{ w_count }} 题</span>
+                    </div>
+                </div>
+
+                <hr class="opacity-25">
+
+                <div class="text-start mb-3">
+                    <span class="small fw-bold text-muted text-uppercase">快捷导航</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <!-- 【修改点 1】: 增加 q_type 变量 -->
+                    {% for q, ans, score, q_type in results %}
+                    <a href="#q_block_{{ q.id }}" class="btn btn-sm {% if ans.is_correct %}btn-success{% else %}btn-danger{% endif %} d-flex align-items-center justify-content-center"
+                       style="width:34px; height:34px; border-radius: 8px; font-size: 0.8rem;">{{ loop.index }}</a>
+                    {% endfor %}
+                </div>
+
+                <a href="/student/exams" class="btn btn-outline-primary w-100 mt-4 fw-bold shadow-sm">
+                    <i class="fas fa-chevron-left me-2"></i>返回考试大厅
+                </a>
+            </div>
+        </div>
+
+        <!-- 右侧：详细解析列表 -->
+        <div class="col-md-9">
+            <div class="mb-4">
+                <h3 class="fw-bold text-dark">答题详情与解析</h3>
+                <p class="text-secondary small">绿色选项代表正确答案，红色边框代表您的错误选择</p>
+            </div>
+
+            <!-- 【修改点 2】: 增加 q_type 变量 -->
+            {% for q, ans, score, q_type in results %}
+            <div class="glass-card mb-4 p-4 shadow-sm bg-white border-start border-5 {% if ans.is_correct %}border-success{% else %}border-danger{% endif %}"
+                 id="q_block_{{ q.id }}" style="border-radius: 12px;">
+
+                <!-- 题干头部 -->
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <span class="badge {% if ans.is_correct %}bg-success{% else %}bg-danger{% endif %} me-2">题 {{ loop.index }}</span>
+                        <!-- 【修改点 3】: 直接使用 q_type -->
+                        <span class="text-muted small">[{{ q_type }}]</span>
+                        <h5 class="fw-bold mt-2 text-dark" style="line-height: 1.6;">{{ q.content }}</h5>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-light text-secondary border">分值: {{ score }}分</span>
+                    </div>
+                </div>
+
+                <!-- 选项展示区 -->
+                <div class="options-list ms-4 mt-4">
+                    {% if q.options %}
+                        {% for opt in q.options.split('\n') %}
+                        {% set opt_letter = opt[0] %}
+                        <div class="p-3 mb-2 rounded border transition-all d-flex align-items-center
+                            {% if opt_letter in q.answer %} bg-success-subtle border-success text-success fw-bold {% elif opt_letter in ans.student_answer and not ans.is_correct %} bg-danger-subtle border-danger text-danger {% else %} bg-light text-secondary {% endif %}">
+
+                            <div class="me-3">
+                                {% if opt_letter in q.answer %}
+                                    <i class="fas fa-check-circle"></i>
+                                {% elif opt_letter in ans.student_answer and not ans.is_correct %}
+                                    <i class="fas fa-times-circle"></i>
+                                {% else %}
+                                    <i class="far fa-circle opacity-50"></i>
+                                {% endif %}
+                            </div>
+
+                            <div>{{ opt }}</div>
+
+                            {% if opt_letter in ans.student_answer %}
+                                <span class="badge bg-primary ms-auto smaller">您的选择</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="p-3 bg-light rounded border mb-3">
+                            <div class="small text-muted mb-2">您的回答：</div>
+                            <pre class="mb-0 fw-bold">{{ ans.student_answer or '未作答' }}</pre>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 结果与解析区 -->
+                <div class="mt-4 p-4 rounded-4" style="background-color: #f8fafc; border: 1px dashed #e2e8f0;">
+                    <div class="row">
+                        <div class="col-md-6 border-end">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-key text-success me-2"></i>
+                                <span class="small fw-bold text-secondary">正确答案</span>
+                            </div>
+                            <div class="h5 fw-bold text-success mb-0">{{ q.answer }}</div>
+                        </div>
+                        <div class="col-md-6 ps-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-user-edit text-primary me-2"></i>
+                                <span class="small fw-bold text-secondary">您的答案</span>
+                            </div>
+                            <div class="h5 fw-bold {% if ans.is_correct %}text-success{% else %}text-danger{% endif %} mb-0">
+                                {{ ans.student_answer or '未作答' }}
+                                {% if ans.is_correct %}
+                                    <i class="fas fa-check-circle ms-2 small"></i>
+                                {% else %}
+                                    <i class="fas fa-times-circle ms-2 small"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            <span class="small fw-bold text-secondary">题目解析</span>
+                        </div>
+                        <div class="text-dark" style="font-size: 0.95rem; line-height: 1.7; background: white; padding: 15px; border-radius: 10px;">
+                            {{ q.analysis if q.analysis else '该题目暂无详细解析内容。' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-success-subtle { background-color: #f0fdf4 !important; }
+    .bg-danger-subtle { background-color: #fef2f2 !important; }
+    .text-success { color: #166534 !important; }
+    .text-danger { color: #991b1b !important; }
+    .smaller { font-size: 0.65rem; padding: 4px 8px; }
+    .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(0,0,0,0.05); }
+    .transition-all { transition: all 0.3s; }
+    pre { white-space: pre-wrap; word-wrap: break-word; font-family: 'Consolas', monospace; }
+    html { scroll-behavior: smooth; }
+</style>
+{% endblock %}

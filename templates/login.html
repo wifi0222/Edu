@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课程智慧教学平台 - 登录</title>
+    <!-- 引入 Google Fonts 和 Bootstrap 5 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入 FontAwesome 图标 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            /* 用户指定的背景颜色 */
+            --bg-gradient: linear-gradient(to top, #fff1eb 0%, #ace0f9 100%);
+            /* 按钮和高亮的蓝色渐变 (深海蓝 -> 亮青色) */
+            --btn-gradient: linear-gradient(135deg, #4481eb 0%, #04befe 100%);
+            /* 强调色 */
+            --accent-color: #04befe;
+            /* 毛玻璃效果变量 */
+            --glass-bg: rgba(255, 255, 255, 0.70);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.8);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-image: var(--bg-gradient);
+            background-attachment: fixed; /* 背景固定，防止滚动时断层 */
+            background-size: cover;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #495057;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 460px;
+            padding: 15px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 毛玻璃卡片 */
+        .card.login-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px); /* 加强模糊 */
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: var(--glass-border);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+            padding: 2.5rem 1rem 1rem;
+        }
+
+        .brand-icon {
+            /* 图标渐变色 */
+            background: var(--btn-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(4, 190, 254, 0.3));
+        }
+
+        .brand-title {
+            font-weight: 700;
+            color: #2c3e50;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .brand-subtitle {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* 输入框美化 */
+        .form-floating > .form-control {
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.5);
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(5px);
+            transition: all 0.3s;
+        }
+
+        .form-floating > .form-control:focus {
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(4, 190, 254, 0.15);
+            border-color: var(--accent-color);
+        }
+
+        .form-floating > label {
+            color: #7f8c8d;
+        }
+
+        /* 角色选择卡片化 - 蓝色系 */
+        .role-selector .btn-check:checked + .btn-outline-primary {
+            background: var(--btn-gradient);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 12px rgba(4, 190, 254, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .role-selector .btn-outline-primary {
+            border-radius: 16px;
+            border: 1px solid rgba(0,0,0,0.08);
+            background: rgba(255,255,255,0.5);
+            color: #6c757d;
+            padding: 12px 5px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 500;
+        }
+
+        .role-selector .btn-outline-primary:hover {
+            background-color: #fff;
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        /* 登录按钮 - 蓝色渐变 */
+        .btn-login {
+            background: var(--btn-gradient);
+            border: none;
+            border-radius: 50px;
+            padding: 14px;
+            font-weight: 600;
+            font-size: 1.05rem;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(68, 129, 235, 0.35);
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(68, 129, 235, 0.5);
+            filter: brightness(1.05);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        /* 链接文字 */
+        .links-group {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            padding: 0 5px;
+        }
+
+        .link-text {
+            color: #6c757d;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .link-text:hover {
+            color: #4481eb;
+        }
+
+        /* 底部版权 */
+        .copyright-text {
+            color: rgba(44, 62, 80, 0.5);
+            font-size: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        /* 模态框美化 */
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            backdrop-filter: blur(20px);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid #f0f0f0;
+            background: #fff;
+            border-radius: 20px 20px 0 0;
+            padding: 1.5rem;
+        }
+
+        .btn-primary {
+            background: var(--btn-gradient);
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-wrapper">
+        <div class="card login-card">
+            <div class="card-header text-center">
+                <div class="mb-3">
+                    <i class="fas fa-layer-group fa-3x brand-icon"></i>
+                </div>
+                <h3 class="brand-title">智慧教学云平台</h3>
+                <p class="brand-subtitle mb-0">Smart Education Cloud</p>
+            </div>
+
+            <div class="card-body p-4 p-md-5 pt-2">
+                {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 bg-danger bg-opacity-10 text-danger" role="alert">
+                        <i class="fas fa-exclamation-circle me-2"></i> {{ error }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('login') }}">
+                    <!-- 账号输入 -->
+                    <div class="form-floating mb-3">
+                        <input type="text" class="form-control" id="user_id" name="user_id" placeholder="学号/工号" required>
+                        <label for="user_id"><i class="fas fa-id-card me-2 text-muted"></i>学号 / 工号</label>
+                    </div>
+
+                    <!-- 密码输入 -->
+                    <div class="form-floating mb-4">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="密码" required>
+                        <label for="password"><i class="fas fa-lock me-2 text-muted"></i>密码</label>
+                    </div>
+
+                    <!-- 角色选择 (卡片式) -->
+                    <div class="mb-2 ms-1">
+                        <span class="badge bg-light text-secondary border">请选择身份</span>
+                    </div>
+                    <div class="row g-2 mb-4 role-selector text-center">
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="role" id="role-admin" value="admin" required>
+                            <label class="btn btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center align-items-center" for="role-admin">
+                                <i class="fas fa-user-shield mb-1 fs-5"></i>
+                                <span class="small">管理员</span>
+                            </label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="role" id="role-teacher" value="teacher">
+                            <label class="btn btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center align-items-center" for="role-teacher">
+                                <i class="fas fa-chalkboard-teacher mb-1 fs-5"></i>
+                                <span class="small">教师</span>
+                            </label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="role" id="role-student" value="student">
+                            <label class="btn btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center align-items-center" for="role-student">
+                                <i class="fas fa-user-graduate mb-1 fs-5"></i>
+                                <span class="small">学生</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 登录按钮 -->
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-primary btn-login text-white">
+                            立即登录
+                        </button>
+                    </div>
+
+                    <!-- 底部链接 -->
+                    <div class="links-group">
+                        <span class="link-text" data-bs-toggle="modal" data-bs-target="#changePwdModal">
+                            <i class="fas fa-cog me-1"></i> 修改密码
+                        </span>
+                        <span class="link-text" data-bs-toggle="modal" data-bs-target="#forgotPwdModal">
+                            忘记密码？
+                        </span>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="text-center copyright-text">
+            &copy; 2024 Course Smart Platform. All Rights Reserved.
+        </div>
+    </div>
+
+    <!-- 修改密码模态框 -->
+    <div class="modal fade" id="changePwdModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-dark"><i class="fas fa-key me-2 text-info"></i>修改密码</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form action="{{ url_for('change_password') }}" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">学号 / 工号</label>
+                            <input type="text" class="form-control bg-light" name="user_id" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">原密码</label>
+                            <input type="password" class="form-control" name="old_pwd" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">新密码</label>
+                            <input type="password" class="form-control" name="new_pwd" required>
+                            <div class="form-text text-xs">建议包含字母和数字，至少6位</div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-muted small">确认新密码</label>
+                            <input type="password" class="form-control" name="confirm_pwd" required>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary text-white">提交修改</button>
+                            <button type="button" class="btn btn-light text-muted" data-bs-dismiss="modal">取消</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 忘记密码模态框 -->
+    <div class="modal fade" id="forgotPwdModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-dark"><i class="fas fa-question-circle me-2 text-warning"></i>忘记密码</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form action="{{ url_for('forgot_password') }}" method="POST">
+                        <div class="alert alert-info py-2 small border-0 bg-info bg-opacity-10 text-info mb-3">
+                            <i class="fas fa-info-circle me-1"></i> 系统将核验您的绑定邮箱，通过后将重置为默认密码。
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted small">学号 / 工号</label>
+                            <input type="text" class="form-control" name="user_id" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-muted small">绑定邮箱</label>
+                            <input type="email" class="form-control" name="email" required placeholder="name@example.com">
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary text-white">提交重置申请</button>
+                            <button type="button" class="btn btn-light text-muted" data-bs-dismiss="modal">取消</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS 脚本 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+
+
+    <script>
+        // 处理忘记密码表单的提交
+        $('#forgotPwdModal form').on('submit', function(event) {
+            event.preventDefault();  // 防止默认提交行为
+
+            var formData = $(this).serialize();  // 获取表单数据
+            var $modalBody = $('#forgotPwdModal .modal-body');  // 获取模态框主体
+            var $btn = $(this).find('button[type="submit"]');  // 获取提交按钮
+            var originalBtnText = $btn.html();  // 保存原始按钮文本
+
+            // 显示处理中状态
+            $btn.html('<i class="fas fa-spinner fa-spin me-2"></i>处理中...').prop('disabled', true);
+
+            $.ajax({
+                url: '{{ url_for("forgot_password") }}',  // 后端路由
+                method: 'POST',
+                data: formData,  // 发送的表单数据
+                success: function(response) {
+                    // 清除任何之前的提示
+                    $modalBody.find('.alert').remove();
+                    $btn.html(originalBtnText).prop('disabled', false);  // 恢复按钮
+
+                    if (response.success) {
+                        // 显示成功信息
+                        var successAlert = $('<div class="alert alert-success small">' + response.success + '</div>');
+                        $modalBody.prepend(successAlert);
+                        // 在几秒后自动隐藏提示框
+                        setTimeout(function() {
+                            successAlert.fadeOut(500, function() {
+                                $(this).remove();
+                            });
+                        }, 1500);  // 提示框显示3秒后消失
+                        // 你可以选择在提示后自动关闭模态框
+                        setTimeout(function() {
+                            $('#forgotPwdModal').modal('hide');
+                        }, 2000);
+                    } else if (response.error) {
+                        // 显示错误信息
+                        var errorAlert = $('<div class="alert alert-danger small">' + response.error + '</div>');
+                        $modalBody.prepend(errorAlert);
+                        // 在几秒后自动隐藏提示框
+                        setTimeout(function() {
+                            errorAlert.fadeOut(500, function() {
+                                $(this).remove();
+                            });
+                        }, 1500);  // 提示框显示3秒后消失
+                    }
+                },
+                error: function() {
+                    // 显示网络错误
+                    $btn.html(originalBtnText).prop('disabled', false);
+                    var errorAlert = $('<div class="alert alert-danger small">网络错误，请稍后再试。</div>');
+                    $modalBody.prepend(errorAlert);
+                    // 在几秒后自动隐藏提示框
+                    setTimeout(function() {
+                        errorAlert.fadeOut(500, function() {
+                            $(this).remove();
+                        });
+                    }, 1500);  // 提示框显示3秒后消失
+                }
+            });
+        });
+    </script>
+</body>
+</html>

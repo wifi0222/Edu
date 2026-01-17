@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">首页</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('student_courses') }}">我的课程</a></li>
+    <li class="breadcrumb-item active">{{ course.course_name }}</li>
+  </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="fw-bold mb-0">{{ course.course_name }}</h4>
+                    <button type="button" class="btn btn-light btn-sm btn-fullscreen">
+                        <i class="fas fa-expand me-1"></i>全屏查看课程介绍
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- 课程基本信息 -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-2">
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-soft-primary text-primary me-3">
+                                <i class="fas fa-graduation-cap me-1"></i>{{ course.credits or '0.0' }}学分
+                            </span>
+                            <span class="badge {% if course.status == 0 %}bg-secondary
+                                             {% elif course.status == 1 %}bg-success
+                                             {% elif course.status == 2 %}bg-info
+                                             {% elif course.status == 3 %}bg-danger
+                                             {% endif %}">
+                                {% if course.status == 0 %}未开始
+                                {% elif course.status == 1 %}进行中
+                                {% elif course.status == 2 %}已结束
+                                {% elif course.status == 3 %}下架
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>
+                            更新时间：{{ course.teacher.created_at.strftime('%Y-%m-%d') if course.teacher.created_at else '未知' }}
+                        </small>
+                    </div>
+                </div>
+
+                <!-- 当前学生所在班级 -->
+                {% if student_classes %}
+                <div class="mb-4">
+                    <h6 class="fw-semibold mb-2">我的班级</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for class in student_classes %}
+                        <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25">
+                            <i class="fas fa-users me-1"></i>{{ class.class_name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 课程描述部分 -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-semibold mb-0">课程介绍</h6>
+                        <button type="button" class="btn btn-outline-secondary btn-sm btn-fullscreen-description">
+                            <i class="fas fa-expand me-1"></i>全屏
+                        </button>
+                    </div>
+                    <div class="border rounded bg-light scrollable-content-container" style="max-height: 400px; overflow-y: auto;">
+                        {% if course.description %}
+                            <div class="course-description p-4">
+                                {{ course.description|safe }}
+                            </div>
+                        {% else %}
+                            <div class="p-4 text-muted text-center">
+                                <i class="fas fa-info-circle me-2"></i>暂无课程介绍
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- 课程大纲部分 -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-semibold mb-0">课程大纲</h6>
+                    </div>
+                    <div class="border rounded bg-light scrollable-content-container" style="max-height: 300px; overflow-y: auto;">
+                        {% if course.syllabus %}
+                            <div class="p-4">
+                                <div class="syllabus-content">{{ course.syllabus|safe }}</div>
+                            </div>
+                        {% else %}
+                            <div class="p-4 text-muted text-center">
+                                <i class="fas fa-clipboard-list me-2"></i>暂无课程大纲
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="col-md-4">
+        <!-- 快速操作 - 作业/实验/考试记录 -->
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-semibold mb-0">学习记录</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <!-- 1. 作业记录 -->
+                    <a href="{{ url_for('student_list_assignments') }}?course_id={{ course.id }}"
+                       class="btn shadow-sm rounded-3 text-center py-2 fw-bold"
+                       style="background-color: rgba(79, 70, 229, 0.08); color: #2e68da; border: none; transition: all 0.2s;"
+                       onmouseover="this.style.backgroundColor='rgba(79, 70, 229, 0.15)'; this.style.transform='translateX(5px)';"
+                       onmouseout="this.style.backgroundColor='rgba(79, 70, 229, 0.08)'; this.style.transform='translateX(0)';">
+                        <i class="fas fa-clipboard-list me-2"></i> 作业记录
+                    </a>
+
+                    <!-- 2. 实验记录 -->
+                    <a href="{{ url_for('student_list_labs') }}?course_id={{ course.id }}"
+                       class="btn shadow-sm rounded-3 text-center py-2 fw-bold"
+                       style="background-color: rgba(79, 70, 229, 0.08); color: #2e68da; border: none; transition: all 0.2s;"
+                       onmouseover="this.style.backgroundColor='rgba(79, 70, 229, 0.15)'; this.style.transform='translateX(5px)';"
+                       onmouseout="this.style.backgroundColor='rgba(79, 70, 229, 0.08)'; this.style.transform='translateX(0)';">
+                        <i class="fas fa-flask me-2"></i> 实验记录
+                    </a>
+
+                    <!-- 3. 考试记录 -->
+                    <a href="{{ url_for('student_exam_list') }}?course_id={{ course.id }}"
+                       class="btn shadow-sm rounded-3 text-center py-2 fw-bold"
+                       style="background-color: rgba(79, 70, 229, 0.08); color: #2e68da; border: none; transition: all 0.2s;"
+                       onmouseover="this.style.backgroundColor='rgba(79, 70, 229, 0.15)'; this.style.transform='translateX(5px)';"
+                       onmouseout="this.style.backgroundColor='rgba(79, 70, 229, 0.08)'; this.style.transform='translateX(0)';">
+                        <i class="fas fa-file-alt me-2"></i> 考试记录
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 授课教师信息 -->
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-semibold mb-0">授课教师</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-4">
+                    <div class="flex-shrink-0">
+                        {% if course.teacher.avatar %}
+                        <img src="{{ course.teacher.avatar }}"
+                             class="rounded-circle shadow-sm"
+                             style="width: 70px; height: 70px; object-fit: cover;">
+                        {% else %}
+                        <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center shadow-sm"
+                             style="width: 70px; height: 70px;">
+                            <i class="fas fa-user-tie text-white fa-2x"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h5 class="fw-bold mb-1">{{ course.teacher.username }}</h5>
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-id-card me-1"></i>工号: {{ course.teacher.id }}
+                        </p>
+                        {% if course.teacher.department %}
+                        <p class="text-muted small mb-0">
+                            <i class="fas fa-building me-1"></i>{{ course.teacher.department }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="list-group list-group-flush">
+                    {% if course.teacher.email %}
+                    <div class="list-group-item px-0 py-2 border-0">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-soft-primary rounded-circle d-flex align-items-center justify-content-center me-3"
+                                 style="width: 32px; height: 32px;">
+                                <i class="fas fa-envelope text-primary"></i>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">邮箱</small>
+                                <a href="mailto:{{ course.teacher.email }}" class="text-decoration-none">
+                                    {{ course.teacher.email }}
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="list-group-item px-0 py-2 border-0">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-soft-success rounded-circle d-flex align-items-center justify-content-center me-3"
+                                 style="width: 32px; height: 32px;">
+                                <i class="fas fa-user-check text-success"></i>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">状态</small>
+                                <span class="{% if course.teacher.status == 1 %}text-success{% else %}text-danger{% endif %}">
+                                    {% if course.teacher.status == 0 %}禁用
+                                    {% elif course.teacher.status == 1 %}启用
+                                    {% elif course.teacher.status == 2 %}待审核
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 相关班级信息 -->
+        {% if course_classes %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-semibold mb-0">相关班级</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for class in course_classes %}
+                    <div class="list-group-item px-0 py-2 border-0">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ class.class_name }}</h6>
+                                <small class="text-muted">
+                                    {{ class.grade }} · {{ class.major }}
+                                </small>
+                            </div>
+                            {% if class in student_classes %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check me-1"></i>我的班级
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 全屏查看模态框 -->
+<div class="modal fade" id="fullscreenModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content">
+            <div class="modal-header bg-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-book-open me-2"></i>{{ course.course_name }} - 课程介绍
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="fullscreen-content p-4">
+                    <!-- 内容将通过JS动态加载 -->
+                </div>
+            </div>
+            <div class="modal-footer bg-white">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>关闭
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* 自定义滚动条样式 */
+.scrollable-content-container {
+    scrollbar-width: thin;
+    scrollbar-color: #dee2e6 #f8f9fa;
+}
+
+.scrollable-content-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+.scrollable-content-container::-webkit-scrollbar-track {
+    background: #f8f9fa;
+    border-radius: 4px;
+}
+
+.scrollable-content-container::-webkit-scrollbar-thumb {
+    background: #dee2e6;
+    border-radius: 4px;
+}
+
+.scrollable-content-container::-webkit-scrollbar-thumb:hover {
+    background: #adb5bd;
+}
+
+/* 修复富文本内容样式 */
+.course-description img,
+.course-description video,
+.course-description iframe {
+    max-width: 100% !important;
+    height: auto !important;
+}
+
+.course-description table {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    display: block !important;
+}
+
+/* 全屏模态框样式 */
+#fullscreenModal .modal-body {
+    height: calc(100vh - 120px);
+}
+
+#fullscreenModal .modal-content {
+    height: 100%;
+}
+
+#fullscreenModal .fullscreen-content {
+    height: 100%;
+    overflow-y: auto;
+    background: #f8f9fa;
+}
+</style>
+
+<script>
+$(document).ready(function() {
+    // 主全屏按钮点击事件
+    $('.btn-fullscreen').click(function() {
+        showFullscreenContent('课程介绍', $('.course-description').html());
+    });
+
+    // 课程描述部分的全屏按钮
+    $('.btn-fullscreen-description').click(function() {
+        showFullscreenContent('课程介绍', $('.course-description').html());
+    });
+
+    function showFullscreenContent(title, content) {
+        const modalContent = $('#fullscreenModal .fullscreen-content');
+
+        if (!content || content.trim() === '') {
+            modalContent.html('<div class="text-center text-muted py-5"><i class="fas fa-info-circle fa-3x mb-3"></i><h5>暂无内容</h5></div>');
+        } else {
+            // 创建一个包含内容的容器
+            const htmlContent = `
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-0">
+                        <h4 class="fw-bold mb-0">${title}</h4>
+                    </div>
+                    <div class="card-body">
+                        ${content}
+                    </div>
+                </div>
+            `;
+            modalContent.html(htmlContent);
+        }
+
+        // 更新模态框标题
+        $('#fullscreenModal .modal-title').html(`<i class="fas fa-book-open me-2"></i>${title}`);
+
+        // 显示模态框
+        $('#fullscreenModal').modal('show');
+    }
+});
+</script>
+{% endblock %}

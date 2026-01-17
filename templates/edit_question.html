@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}题目编辑器 - EduSmart{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- 头部导航 -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <a href="{{ url_for('list_questions', type_id=q_type.id) }}" class="btn btn-link text-decoration-none text-muted">
+                    <i class="fas fa-arrow-left me-2"></i>返回题库
+                </a>
+                <span class="badge bg-primary-subtle text-primary px-3 py-2">正在操作：{{ q_type.type_name }}</span>
+            </div>
+
+            <div class="glass-card shadow-lg bg-white p-5" style="border-radius: 25px; border: 1px solid #eee;">
+                <div class="text-center mb-5">
+                    <h3 class="fw-bold text-dark">{{ '修改' if question else '发布新' }}{{ q_type.type_name }}</h3>
+                    <p class="text-muted small">请准确填写以下字段，以确保考试判卷的准确性</p>
+                </div>
+
+                <form method="POST">
+                    <div class="row">
+                        <!-- 左侧主内容区 -->
+                        <div class="col-md-12 mb-4">
+                            <label class="form-label fw-bold text-dark fs-6"><i class="fas fa-pen-nib me-2 text-primary"></i>题目描述</label>
+                            <textarea name="content" class="form-control bg-light border-0 p-3" rows="4" style="border-radius: 15px;" placeholder="在此输入题目正文..." required>{{ question.content if question }}</textarea>
+                        </div>
+
+                        <div class="col-md-12 mb-4">
+                            <label class="form-label fw-bold text-dark fs-6"><i class="fas fa-list-ol me-2 text-primary"></i>备选选项</label>
+                            <div class="alert alert-warning py-2 small border-0 mb-2" style="background-color: #fff9db; color: #856404; border-radius: 10px;">
+                                <i class="fas fa-lightbulb me-2"></i> 如果是单选题或多选题，请每行输入一个选项，例如：A. 选项内容
+                            </div>
+                            <textarea name="options" class="form-control bg-light border-0 p-3" rows="5" style="border-radius: 15px; font-family: monospace;" placeholder="A. 选项一&#10;B. 选项二&#10;C. 选项三">{{ question.options if question }}</textarea>
+                        </div>
+
+                        <!-- 答案与属性 -->
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label fw-bold text-dark fs-6"><i class="fas fa-check-double me-2 text-success"></i>正确答案</label>
+                            <input type="text" name="answer" class="form-control bg-light border-0 py-2 px-3" style="border-radius: 10px;" placeholder="多选请用逗号隔开，如 A,B" value="{{ question.answer if question }}" required>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label fw-bold text-dark fs-6"><i class="fas fa-bookmark me-2 text-warning"></i>考察知识点</label>
+                            <input type="text" name="knowledge_point" class="form-control bg-light border-0 py-2 px-3" style="border-radius: 10px;" placeholder="如：微积分、力学..." value="{{ question.knowledge_point if question }}">
+                        </div>
+
+                        <!-- 难度选择 -->
+                        <div class="col-md-12 mb-4">
+                            <label class="form-label fw-bold text-dark fs-6 d-block mb-3"><i class="fas fa-tachometer-alt me-2 text-danger"></i>难度设定</label>
+                            <div class="d-flex gap-3">
+                                <input type="radio" class="btn-check" name="difficulty" id="d1" value="1" {{ 'checked' if not question or question.difficulty==1 }}>
+                                <label class="btn btn-outline-success flex-fill py-2" for="d1" style="border-radius: 12px;">容易 (L1)</label>
+
+                                <input type="radio" class="btn-check" name="difficulty" id="d2" value="2" {{ 'checked' if question and question.difficulty==2 }}>
+                                <label class="btn btn-outline-warning flex-fill py-2" for="d2" style="border-radius: 12px;">中等 (L2)</label>
+
+                                <input type="radio" class="btn-check" name="difficulty" id="d3" value="3" {{ 'checked' if question and question.difficulty==3 }}>
+                                <label class="btn btn-outline-danger flex-fill py-2" for="d3" style="border-radius: 12px;">困难 (L3)</label>
+                            </div>
+                        </div>
+
+                        <!-- 解析 -->
+                        <div class="col-md-12 mb-5">
+                            <label class="form-label fw-bold text-dark fs-6"><i class="fas fa-comment-dots me-2 text-info"></i>题目解析</label>
+                            <textarea name="analysis" class="form-control bg-light border-0 p-3" rows="3" style="border-radius: 15px;" placeholder="解释为什么这个答案是正确的...">{{ question.analysis if question }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="text-center pt-4 border-top">
+                        <button type="submit" class="btn btn-primary px-5 py-3 fw-bold shadow-lg" style="border-radius: 15px; min-width: 250px;">
+                            <i class="fas fa-cloud-upload-alt me-2"></i>保存并录入题库
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control:focus { background-color: #fff !important; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1) !important; border: 1px solid #4f46e5 !important; }
+</style>
+{% endblock %}
